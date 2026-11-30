@@ -45,6 +45,12 @@ The guide combines the live command registry, reviewed everyday examples and mat
 
 Examples: `.help sticker`, `.help todo`, `.help focus`, `.help update`, `.help mute`. Topic searches such as `.help music` still return matching commands. WhatsApp bold uses `*text*`, italics use `_text_`, and examples use inline code, keeping instructions and commands easy to distinguish.
 
+## Live task replies — 9.3
+
+Long-running commands can show an editable ASLNS status card after three seconds, with elapsed time refreshed about every 15 seconds. Fast replies stay quiet. Existing recognizable search/download/conversion status messages can be reused instead of creating another card; normal result messages and edits are preserved.
+
+YouTube audio/video and Instagram downloads report actual code stages: looking up media, downloading (YouTube), processing where applicable, and sending. Completion is shown after the send succeeds. Download percentages and remaining-time estimates are not invented. Progress transport errors do not cancel the media task. Unknown long tasks show a neutral working state, not fabricated download stages.
+
 ## Full bot toolkit
 
 - **Media and remixing:** stickers, audio/video conversion, text-to-speech, image tools, PDFs and album processing.

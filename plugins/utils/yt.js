@@ -1,3 +1,4 @@
+const { ensureProgress } = require('../../core/services/live-progress');
 const fs = require("fs");
 const path = require("path");
 const { UserError } = require("../../core/pipeline/errors");
@@ -162,7 +163,7 @@ function muxTracks(dl, output) {
   return runFfmpeg(command, output);
 }
 
-async function downloadVideo(url, quality = "360p") {
+async function downloadVideo(url, quality = "360p", { onStage } = {}) {
   if (!ffmpeg) throw new Error("ffmpeg is required to download videos");
   const info = await getVideoInfo(url);
   const target = /p$/i.test(quality) ? quality.toLowerCase() : `${quality}p`;
@@ -172,9 +173,11 @@ async function downloadVideo(url, quality = "360p") {
     info.formats.find((f) => f.type === "audio"),
   ]);
 
+  if (onStage) await onStage("downloading", info.title);
   const dl = await engine.download(info.videoId, "video", target);
   const output = path.join(tempDir(), `video_${stamp()}.mp4`);
   try {
+    if (onStage) await onStage("processing", "Combining the video and audio streams");
     await muxTracks(dl, output);
   } catch (err) {
     await fs.promises.unlink(output).catch(() => {});
@@ -438,13 +441,13 @@ function failureText(error) {
 const safeFileName = (title) => String(title || "audio").replace(/[\\/:*?"<>|\r\n]+/g, "_").trim().slice(0, 100) || "audio";
 
 async function sendYoutubeAudio(message, url, { asDocument = false, best = false, meta = {}, status = null } = {}) {
-  const say = statusReporter(message, status);
+  const progress = ensureProgress(message).adopt(status);
   const files = [];
   try {
-    if (!status) await say(Lang.FETCHING);
+    await progress.stage("searching", "Fetching audio information");
     const result = await downloadAudio(url, {
       best,
-      onInfo: (info) => say(Lang.DOWNLOADING.format(info.title)),
+      onInfo: (info) => progress.stage("downloading", info.title),
     });
     files.push(result.path);
     const tags = {
@@ -453,8 +456,9 @@ async function sendYoutubeAudio(message, url, { asDocument = false, best = false
       album: meta.album,
       thumbnail: meta.thumbnail || result.info?.thumbnail,
     };
+    await progress.stage("processing", "Preparing the audio file and metadata");
     const audio = await tagAudio(result.path, tags, files, { keepOpus: best });
-    await say(Lang.SENDING_AUDIO);
+    await progress.stage("uploading", "Sending your audio file");
     const stream = fs.createReadStream(audio.path);
     stream.on("error", () => {});
     try {
@@ -470,26 +474,27 @@ async function sendYoutubeAudio(message, url, { asDocument = false, best = false
     } finally {
       stream.destroy();
     }
-    await say(Lang.DONE);
+    await progress.finish("Your media was sent to this chat.");
     return true;
   } catch (error) {
     console.error("YouTube audio error:", error.message);
-    await say(failureText(error));
+    await progress.fail(failureText(error));
     return false;
   } finally {
+    await progress.dispose();
     await removeFiles(files);
   }
 }
 
 async function sendYoutubeVideo(message, url, quality = "360p", { status = null } = {}) {
-  const say = statusReporter(message, status);
+  const progress = ensureProgress(message).adopt(status);
   const files = [];
   try {
-    await say(Lang.DOWNLOADING_VIDEO.format(quality));
-    const result = await downloadVideo(url, quality);
+    await progress.stage("searching", "Checking video information and requested quality");
+    const result = await downloadVideo(url, quality, { onStage: (stage, text) => progress.stage(stage, text) });
     files.push(result.path);
     quality = result.quality || quality;
-    await say(Lang.UPLOADING_VIDEO);
+    await progress.stage("uploading", "Sending your video file");
     const { size } = await fs.promises.stat(result.path);
     const stream = fs.createReadStream(result.path);
     stream.on("error", () => {});
@@ -508,13 +513,14 @@ async function sendYoutubeVideo(message, url, quality = "360p", { status = null 
     } finally {
       stream.destroy();
     }
-    await say(Lang.DONE);
+    await progress.finish("Your media was sent to this chat.");
     return true;
   } catch (error) {
     console.error("YouTube video error:", error.message);
-    await say(failureText(error));
+    await progress.fail(failureText(error));
     return false;
   } finally {
+    await progress.dispose();
     await removeFiles(files);
   }
 }

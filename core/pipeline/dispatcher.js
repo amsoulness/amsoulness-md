@@ -186,7 +186,9 @@ async function prepare(cmd, env, disabled, pattern) {
 
   return async () => {
     try {
-      await context.run({ ...(context.current() || {}), presentation: { command: nameOf(cmd), category: cmd.use || 'general', raw: cmd.presentation === 'raw' } }, () => cmd.function(whats, match));
+      const run = () => context.run({ ...(context.current() || {}), liveProgress: whats.progress, presentation: { command: nameOf(cmd), category: cmd.use || 'general', raw: cmd.presentation === 'raw' } }, () => cmd.function(whats, match));
+      if (isUserCommand(cmd) && !cmd.bypassQueue && cmd.presentation !== 'raw') await require('../services/live-progress').withLiveProgress(whats, run);
+      else await run();
       if (showReactions(cmd)) await react(env, cmd, "✅");
     } catch (error) {
       await handleError(cmd, env, error);

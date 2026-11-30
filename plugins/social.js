@@ -1,3 +1,4 @@
+const { ensureProgress } = require('../core/services/live-progress');
 const { Module } = require("../main");
 const {
   pinterestSearch,
@@ -79,7 +80,9 @@ Module(
     if (!instagramUrls.length)
       return await message.sendReply(Lang.NEED_VALID_INSTA);
 
+    const progress = ensureProgress(message);
     try {
+      await progress.stage("searching", "Looking up Instagram media");
       const allMediaUrls = [];
       const quotedMessage = message.reply_message
         ? message.quoted
@@ -96,13 +99,14 @@ Module(
         }
       }
 
-      if (!allMediaUrls.length)
-        return await message.sendReply(
-          Lang.WRONG
-        );
+      if (!allMediaUrls.length) {
+        await progress.fail("No downloadable media was returned. Check the link or try later.");
+        return await message.sendReply(Lang.WRONG);
+      }
+      await progress.stage("uploading", `Sending ${allMediaUrls.length} media item(s)`);
 
       if (allMediaUrls.length === 1) {
-        return await message.sendMessage(
+        const sent = await message.sendMessage(
           { url: allMediaUrls[0] },
           /\.(jpg|jpeg|png|webp|heic)(\?|$)/i.test(allMediaUrls[0])
             ? "image"
@@ -111,6 +115,8 @@ Module(
             quoted: quotedMessage,
           }
         );
+        await progress.finish("Your media was sent to this chat.");
+        return sent;
       }
 
       const albumObject = allMediaUrls.map((mediaUrl) => {
@@ -119,17 +125,20 @@ Module(
           : { video: mediaUrl };
       });
       albumObject[0].caption = Lang.DONE_ITEMS.format(allMediaUrls.length);
-      return await message.client.albumMessage(
+      const sent = await message.client.albumMessage(
         message.jid,
         albumObject,
         message.data
       );
+      await progress.finish("Your album was sent to this chat.");
+      return sent;
     } catch (err) {
+      await progress.fail("Instagram media could not be sent. Check the link or try later.");
       console.error("Insta command error:", err?.message || err);
       return await message.sendReply(
         Lang.WRONG
       );
-    }
+    } finally { await progress.dispose(); }
   }
 );
 

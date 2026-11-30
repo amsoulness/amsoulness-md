@@ -3,7 +3,7 @@ const installed=Symbol('aslnsPresentation');
 const RAW=new Set(['say','broadcast','forward','send','testalive','alive']);
 const labels={ai:'AI CORNER',group:'GROUP ROOM',media:'MEDIA LAB',download:'DOWNLOADS',converters:'REMIX LAB',converter:'REMIX LAB',edit:'EDIT SUITE',utility:'QUICK TOOLS',owner:'CONTROL ROOM',settings:'PREFERENCES',workspace:'YOUR DESK',game:'PLAY ROOM',system:'SYSTEM',search:'DISCOVERY',misc:'EXTRAS',whatsapp:'WHATSAPP TOOLS',general:'ASSISTANT'};
 const clean=value=>String(value||'').replace(/[\r\n*_`]/g,' ').trim().slice(0,45);
-const icons={LAUNCH:'🚀',EXPLORE:'🧭',COMMANDS:'🗂️','COMMAND GUIDE':'📖','HOW TO':'📖',DISCOVER:'🔎','ASK THE DIRECTORY':'💡','FIND YOUR WAY':'🧭',SIGNAL:'📶',ONLINE:'🟢','AI CORNER':'🤖','GROUP ROOM':'👥','MEDIA LAB':'🎬',DOWNLOADS:'📥','REMIX LAB':'🎨','EDIT SUITE':'✂️','QUICK TOOLS':'🧰','CONTROL ROOM':'🛠️',PREFERENCES:'⚙️','YOUR DESK':'🗒️','PLAY ROOM':'🎮',SYSTEM:'🖥️',DISCOVERY:'🔎',EXTRAS:'✨','WHATSAPP TOOLS':'💬',ASSISTANT:'✨',NOTIFICATION:'🔔','A NEW CHAPTER':'🆕','NEW CHAPTER':'🆕','RELEASE CHECK':'🔄','BUILD ACCEPTED':'🏗️','UPGRADE COMPLETE':'✅','CHANGES INSTALLED':'✅','UPDATE PAUSED':'⚠️',SAVED:'✅',TASKS:'☑️',NOTES:'📝',FOCUS:'⏱️','FOCUS STARTED':'🎯','FOCUS COMPLETE':'🏁','THE BOT':'💫'};
+const icons={LAUNCH:'🚀',EXPLORE:'🧭',COMMANDS:'🗂️','COMMAND GUIDE':'📖','HOW TO':'📖',DISCOVER:'🔎','ASK THE DIRECTORY':'💡','FIND YOUR WAY':'🧭',SIGNAL:'📶',ONLINE:'🟢','AI CORNER':'🤖','GROUP ROOM':'👥','MEDIA LAB':'🎬',DOWNLOADS:'📥','REMIX LAB':'🎨','EDIT SUITE':'✂️','QUICK TOOLS':'🧰','CONTROL ROOM':'🛠️',PREFERENCES:'⚙️','YOUR DESK':'🗒️','PLAY ROOM':'🎮',SYSTEM:'🖥️',DISCOVERY:'🔎',EXTRAS:'✨','WHATSAPP TOOLS':'💬',ASSISTANT:'✨',NOTIFICATION:'🔔','A NEW CHAPTER':'🆕','NEW CHAPTER':'🆕','RELEASE CHECK':'🔄','BUILD ACCEPTED':'🏗️','UPGRADE COMPLETE':'✅','CHANGES INSTALLED':'✅','UPDATE PAUSED':'⚠️',SAVED:'✅',TASKS:'☑️',NOTES:'📝',FOCUS:'⏱️','FOCUS STARTED':'🎯','FOCUS COMPLETE':'🏁','THE BOT':'💫','LIVE STATUS':'⏳'};
 const hasEmoji=text=>/\p{Extended_Pictographic}/u.test(text);
 function emojiLabel(title){const value=String(title||'');return hasEmoji(value)?value:value+' '+(icons[value.toUpperCase()]||'✨');}
 const footer='──────────────\n👤 Amsoulness · aslns.online';
@@ -90,14 +90,15 @@ function installPresentation(sock){
  if(!sock?.sendMessage||sock[installed])return;
  const send=sock.sendMessage;
  sock.sendMessage=function(jid,payload,options){
-  const {aslnsRaw,...sdkOptions}=options||{};
+  const {aslnsRaw,aslnsProgress,...sdkOptions}=options||{};
   const meta=aslnsRaw?{raw:true}:context.current()?.presentation||{};
-  return send.call(this,jid,stylePayload(jid,payload,meta),aslnsRaw?sdkOptions:options);
+  const progress=context.current()?.liveProgress;
+  return Promise.resolve(send.call(this,jid,stylePayload(jid,payload,meta),aslnsRaw||aslnsProgress?sdkOptions:options)).then(result=>{if(!aslnsProgress&&!payload?.react&&!payload?.delete){if(progress?.observe)progress.observe(payload,result);else progress?.output();}return result;});
  };
  if(sock.relayMessage){const relay=sock.relayMessage;sock.relayMessage=function(jid,message,options){
-  const {aslnsRaw,...sdkOptions}=options||{};
+  const {aslnsRaw,aslnsProgress,...sdkOptions}=options||{};
   const raw=aslnsRaw||/@(?:broadcast|newsletter)$/.test(jid||'');
-  return relay.call(this,jid,raw?message:styleRelayMessage(message,context.current()?.presentation||{}),aslnsRaw?sdkOptions:options);
+  const progress=context.current()?.liveProgress;return Promise.resolve(relay.call(this,jid,raw?message:styleRelayMessage(message,context.current()?.presentation||{}),aslnsRaw||aslnsProgress?sdkOptions:options)).then(result=>{if(!aslnsProgress)progress?.output();return result;});
  };}
  sock[installed]=true;
 }
