@@ -6,6 +6,8 @@ async function startPairing(record, changed) {
   const wa = await import('baileys');
   const pino = require('pino');
   const QRCode = require('qrcode');
+  // WhatsApp rejects obsolete bundled versions before either login method starts.
+  const { version } = await wa.fetchLatestBaileysVersion({ timeout: 10000 });
   const creds = wa.initAuthCreds();
   const keys = new Map();
   let socket, stopped = false, restarts = 0, pairRequested = false, finishing = false, readyTimer;
@@ -45,7 +47,7 @@ async function startPairing(record, changed) {
   const browser = record.method === 'code' ? wa.Browsers.windows('Chrome') : ['Amsoulness', 'Chrome', '1.0.0'];
   const connect = () => {
     if (stopped) return;
-    socket = wa.default({ auth, logger: pino({ level: 'silent' }), browser, syncFullHistory: false, shouldSyncHistoryMessage: () => false, markOnlineOnConnect: false, connectTimeoutMs: 30000, defaultQueryTimeoutMs: 30000 });
+    socket = wa.default({ version, auth, logger: pino({ level: 'silent' }), browser, syncFullHistory: false, shouldSyncHistoryMessage: () => false, markOnlineOnConnect: false, connectTimeoutMs: 30000, defaultQueryTimeoutMs: 30000 });
     socket.ev.on('creds.update', update => Object.assign(creds, update));
     socket.ev.on('connection.update', update => {
       void (async () => {
