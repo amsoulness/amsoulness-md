@@ -17,11 +17,11 @@ function commandGroups(commands, commandName, categoryLabel = s => s, locale = n
 function formatMenu({ groups, prefix, name, owner, user, mode, version, uptime }) {
  const count=groups.reduce((n,g)=>n+g.commands.length,0);
  const icons={ai:'🤖',converters:'🎨',download:'📥',edit:'✂️',game:'🎮',group:'👥',misc:'✨',owner:'🛠️',search:'🔎',settings:'⚙️',system:'🖥️',utility:'🧰',whatsapp:'💬',workspace:'🗒️'};
- const intro=['*ASLNS / LAUNCH 🚀*','━━━━━━━━━━━━━━',`_AMSOULNESS · v${clean(version)}_`,'',`Hey ${clean(user).slice(0,28)||'there'} 👋`,`${clean(mode)} · ${clean(uptime)} online`,'','*PICK A DIRECTION 🧭*'];
- const shortcuts=['','──────────────','*QUICK MOVES ⚡*',`${prefix}help <topic> · ${prefix}desk · ${prefix}settings`,'',`🧩 ${count} commands · ${clean(name).slice(0,24)}`,`👤 ${clean(owner).slice(0,24)} · aslns.online`];
- let categories=groups.map(g=>`${icons[g.key]||'📂'} *${g.label}* · ${prefix}list ${g.key}`);
+ const intro=['*ASLNS / LAUNCH 🚀*','━━━━━━━━━━━━━━',`_AMSOULNESS · v${clean(version)}_`,'',`Hey ${clean(user).slice(0,28)||'there'} 👋`,`${clean(mode)} · ${clean(uptime)} online`,'','*PICK A DIRECTION 🧭*','┌────────────────'];
+ const shortcuts=['└────────────────','','──────────────','*QUICK MOVES ⚡*',`${prefix}help <topic> · ${prefix}desk · ${prefix}settings`,'',`🧩 ${count} commands · ${clean(name).slice(0,24)}`,`👤 ${clean(owner).slice(0,24)} · aslns.online`];
+ let categories=groups.map(g=>`│ ${icons[g.key]||'📂'} *${g.label}* · ${prefix}list ${g.key}`);
  let result=[...intro,...categories,...shortcuts].join('\n');
- if(result.length>1000){categories=groups.map(g=>`${icons[g.key]||'📂'} ${prefix}list ${g.key}`);result=[...intro,...categories,...shortcuts].join('\n');}
+ if(result.length>1000){categories=groups.map(g=>`│ ${icons[g.key]||'📂'} ${prefix}list ${g.key}`);result=[...intro,...categories,...shortcuts].join('\n');}
  if(result.length>1000){categories=categories.slice(0,8);result=[...intro,...categories,`📂 ${prefix}list — all categories`,...shortcuts].join('\n');}
  if(result.length>1000)result=[...intro,`📂 ${prefix}list — browse all categories`,...shortcuts].join('\n');
  return result;
@@ -39,7 +39,7 @@ function paginate(text, limit=8000) {
 }
 function formatList(groups,prefix,query='') {
   const search=clean(query).toLowerCase();
-  if(!search){return ['*ASLNS / EXPLORE*\n_Choose a category. Keep the chat clear._\n\n'+groups.map(g=>`*${g.label}* · ${g.commands.length}\n${prefix}list ${g.key}`).join('\n\n')+`\n\n${prefix}list all — full directory\n${prefix}help <word> — search by purpose`];}
+  if(!search){return ['*ASLNS / EXPLORE*\n_Choose a category. Keep the chat clear._\n\n'+groups.map((g,i)=>`*${String(i+1).padStart(2,'0')} / ${g.label}*\n${g.commands.length} commands · ${prefix}list ${g.key}`).join('\n\n')+`\n\n${prefix}list all — full directory\n${prefix}help <word> — search by purpose`];}
   const selected=search==='all'?groups:groups.filter(g=>g.key.toLowerCase()===search||g.label.toLowerCase()===search);
   if(!selected.length)return [`*ASLNS / FIND YOUR WAY*\n\nNo category matches “${clean(query)}”.\nAvailable: ${groups.map(g=>g.key).join(', ')}\n\nTry ${prefix}help ${clean(query)} to search commands.`];
   const lines=['*ASLNS / COMMANDS*','_Less searching. More doing._'];
@@ -80,7 +80,7 @@ function formatHelp(groups,prefix,query=''){
   ];
   const examples=guide.examples?.map(substitute)||[];
   const access=guide.self?'Only your linked account in Message yourself.':exact.fromMe?'Owner or authorized sudo users under the current bot access mode.':'Users allowed by the current bot access mode.';
-  const lines=['*ASLNS / COMMAND GUIDE*',`_${exact.category} · ${prefix}${exact.name}_`,'', '*WHAT IT DOES 🎯*',exact.desc||'This plugin did not publish a description.','', '*HOW TO USE 🪄*',...steps.map((step,i)=>`${i+1}. ${substitute(step)}`),'', '*SYNTAX ⌨️*',usageOf(exact,prefix)];
+  const lines=['*ASLNS / COMMAND GUIDE*',`_${exact.category} · ${prefix}${exact.name}_`,'', '*WHAT IT DOES 🎯*',exact.desc||'This plugin did not publish a description.','', '*HOW TO USE 🪄*',...steps.map((step,i)=>`${String(i+1).padStart(2,'0')} › ${substitute(step)}`),'', '*SYNTAX ⌨️*',usageOf(exact,prefix)];
   if(examples.length)lines.push('', '*EXAMPLES 💡*',...examples.map(example=>'`'+example+'`'));
   if(exact.publishedHelp?.length)lines.push('', '*FROM THE PLUGIN GUIDE 📚*',...exact.publishedHelp.map(text=>substitute(text).replace(/(^|\n)[.!#/$](?=[a-z])/gi,(_,lead)=>lead+prefix)));
   lines.push('', '*WHERE & ACCESS 🔐*',access);

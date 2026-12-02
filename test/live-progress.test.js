@@ -1,6 +1,13 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');
 const {createProgress,withLiveProgress}=require('../core/services/live-progress');
 function setup(){const calls=[];let time=0,timeout,tick;const message={jid:'self',data:{key:{id:'original'}},client:{sendMessage:async(jid,payload,options)=>{calls.push({jid,payload,options});return{key:{id:'progress',remoteJid:jid}}}}};const p=createProgress(message,{clock:()=>time,setTimer:fn=>{timeout=fn;return 1},clearTimer:()=>timeout=null,setTicker:fn=>{tick=fn;return 2},clearTicker:()=>tick=null});return{p,calls,time:t=>time=t,delay:()=>timeout?.(),tick:()=>tick?.(),timers:()=>({timeout,tick})};}
+
+test('generic completion stays neutral and the task trail contains only reached stages',async()=>{
+ const f=setup();await f.p.stage('searching','Looking up media');await f.p.stage('downloading','Example');await f.p.finish();
+ const text=f.calls.at(-1).payload.text;
+ assert.match(text,/Command returned/);assert.match(text,/TASK TRAIL/);
+ assert.doesNotMatch(text,/Delivery confirmed|Processing your file|Sending to WhatsApp/);
+});
 test('slow tasks edit one message, display elapsed time and clean up timers',async()=>{const f=setup();f.p.start();f.time(3000);f.delay();await f.p.stage('downloading','Example title');f.time(18000);f.tick();await f.p.finish('Media sent.');assert.equal(f.calls.filter(c=>!c.payload.edit).length,1);assert.ok(f.calls.some(c=>/18s/.test(c.payload.text)));assert.match(f.calls.at(-1).payload.text,/Media sent/);assert.deepEqual(f.timers(),{timeout:null,tick:null});assert.ok(!f.calls.some(c=>/\d+%/.test(c.payload.text)));});
 test('fast tasks produce no status message and existing output suppresses a second card',async()=>{for(const output of [false,true]){const f=setup();f.p.start();if(output)f.p.output();if(output)f.delay();await f.p.finish();assert.equal(f.calls.length,0);}});
 test('plugin progress is adopted while a final plugin edit is never overwritten',async()=>{const f=setup();f.p.start();f.p.observe({text:'Downloading the file…'},{key:{id:'existing'}});f.tick();await f.p.dispose();assert.equal(f.calls[0].payload.edit.id,'existing');const other=setup();other.p.adopt({key:{id:'existing'}});other.p.observe({text:'Download failed.',edit:{id:'existing'}},{key:{id:'edit'}});await other.p.finish();assert.equal(other.calls.length,0);});

@@ -293,3 +293,9 @@ The [LICENSE](LICENSE) is unchanged. The retained [NOTICE](NOTICE) contains copy
 Reviewed upstream functionality through 7.5.8, including session persistence fixes, group-specific admin access, command fixes, French translations and calling tools. Amsoulness menus, message styling, live progress, private workspace and deployment services are retained. Source copyright headers are preserved.
 
 GitHub checks for compatible updates every six hours and tests before publishing. Overlapping custom changes stop for review rather than being overwritten. A separate Codex automation can review conflicts every six hours while the desktop app is running and this computer is awake and online. Repository updates and deployment of your running bot are separate: Render updates require AUTO_UPDATE=true and a valid Render key.
+
+### Studio message design · 10.0.0
+
+Replies now use bordered text blocks across direct messages, media captions, edited replies, native cards, menus, command guides and the private desk. Open-sided borders wrap naturally on narrow displays. Code fences keep their original contents; forwards, raw messages, statuses, command actions and media bytes are preserved. The launch menu remains a single caption-sized animated message.
+
+Live tasks show the real stages reached and elapsed time. Generic command completion uses a neutral returned status; media delivery is confirmed only by the media send path. There are no invented progress percentages.

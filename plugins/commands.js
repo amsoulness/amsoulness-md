@@ -128,7 +128,7 @@ Module(
 
     const groups = commandGroups(commands, commandName, category, language.STRINGS);
     const pages = formatList(groups, helpPrefix(), args[1] || '');
-    if (pages.length === 1 && pages[0].length <= 1000 && await sendAnimatedHeader(message.client, message.jid, pages[0], config.MENU_ANIMATIONS)) return;
+    if (pages.length === 1 && formatReply(pages[0], { command: 'list', category: 'general' }).length <= 1000 && await sendAnimatedHeader(message.client, message.jid, pages[0], config.MENU_ANIMATIONS)) return;
     for (const page of pages) await message.sendReply(page);
 
   }

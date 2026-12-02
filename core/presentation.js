@@ -7,6 +7,18 @@ const icons={LAUNCH:'🚀',EXPLORE:'🧭',COMMANDS:'🗂️','COMMAND GUIDE':'�
 const hasEmoji=text=>/\p{Extended_Pictographic}/u.test(text);
 function emojiLabel(title){const value=String(title||'');return hasEmoji(value)?value:value+' '+(icons[value.toUpperCase()]||'✨');}
 const footer='──────────────\n👤 Amsoulness · aslns.online';
+// Open-sided frames wrap naturally on phones; never pad to a desktop width.
+// Code fences and their contents stay byte-for-byte copyable.
+function frameBody(text){
+ if(!text.trim()||text.startsWith('┌────────────────'))return text;
+ let fenced=false;
+ const lines=text.split('\n').map(line=>{
+  if(/^\s*```/.test(line)){fenced=!fenced;return line;}
+  if(fenced)return line;
+  return line?'│ '+line:'│';
+ });
+ return '┌────────────────\n'+lines.join('\n')+'\n└────────────────';
+}
 function finishCard(text){
  // The caption-sized launch layout already supplies its own navigation/footer.
  if(/^\*ASLNS \/ LAUNCH/.test(text)||text.endsWith(footer))return text;
@@ -20,10 +32,15 @@ function decorateCardHeading(text){
  let subtitle=2;
  while(lines[subtitle]==='')lines.splice(subtitle,1);
  if(!/^_[^\n]+_$/.test(lines[subtitle]||''))lines.splice(subtitle,0,'_AMSOULNESS · YOUR WHATSAPP, REIMAGINED_','');
+ if(!/^\*ASLNS \/ LAUNCH/.test(decorated)){
+  let body=lines.slice(3).join('\n').replace(/^\n/,'');
+  if(body.endsWith(footer))body=body.slice(0,-footer.length).replace(/\n\n$/,'');
+  lines.splice(3,lines.length-3,'',frameBody(body));
+ }
  return finishCard(lines.join('\n'));
 }
 function card(title,body,kicker='AMSOULNESS · YOUR WHATSAPP, REIMAGINED'){
- return finishCard(`*ASLNS / ${emojiLabel(clean(title).toUpperCase())}*\n━━━━━━━━━━━━━━\n_${kicker}_\n\n${body}`);
+ return decorateCardHeading(`*ASLNS / ${emojiLabel(clean(title).toUpperCase())}*\n━━━━━━━━━━━━━━\n_${kicker}_\n\n${body}`);
 }
 function formatReply(text,meta={}){
  if(typeof text!=='string'||!text.trim()||meta.raw||RAW.has(meta.command))return text;
@@ -102,4 +119,4 @@ function installPresentation(sock){
  };}
  sock[installed]=true;
 }
-module.exports={card,formatReply,stylePayload,styleInteractiveOptions,styleRelayMessage,installPresentation,emojiLabel,decorateCardHeading,RAW};
+module.exports={card,formatReply,stylePayload,styleInteractiveOptions,styleRelayMessage,installPresentation,emojiLabel,decorateCardHeading,frameBody,RAW};

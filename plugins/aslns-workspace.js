@@ -9,8 +9,8 @@ function wrap(handler){return async(message,match)=>{
 };}
 Module({pattern:'desk\\s*$',fromMe:true,use:'workspace',desc:'Your private Amsoulness dashboard: tasks, notes and focus.',usage:'.desk'},wrap(async(m,_,w,a)=>{
  const s=await w.snapshot(a),pending=s.tasks.filter(t=>!t.done),left=s.focus?Math.max(0,Math.ceil((s.focus.endsAt-Date.now())/60000)):null;
- const lines=['*ASLNS / YOUR DESK*',`v${version} · Private workspace`,'',`TASKS  ${pending.length} open · ${s.tasks.length-pending.length} done`,`NOTES  ${s.notes.length} saved`,`FOCUS  ${s.focus?(left?left+' minutes left':'Finishing...'):'Ready when you are'}`,`SESSIONS  ${s.completedFocus} completed`,''];
- if(pending.length)lines.push('*Your next steps*',...pending.slice(0,3).map(t=>`${t.id}. ${t.text}`),'');
+ const lines=['*ASLNS / YOUR DESK*',`v${version} · Private workspace`,'',`☑️ *TASKS* · ${pending.length} open / ${s.tasks.length-pending.length} done`,`📝 *NOTES* · ${s.notes.length} saved`,`🎯 *FOCUS* · ${s.focus?(left?left+' minutes left':'Finishing...'):'Ready when you are'}`,`🏁 *SESSIONS* · ${s.completedFocus} completed`,''];
+ if(pending.length)lines.push('*YOUR NEXT STEPS 🧭*',...pending.slice(0,3).map(t=>`${t.id}. ${t.text}`),'');
  lines.push('.todo add <task>','.notes add <text>','.focus 25 <what you’re working on>','','Saved in your bot database. Only available in your self-chat.');return m.sendReply(lines.join('\n'));
 }));
 Module({pattern:'todo(?:\\s+([\\s\\S]+))?\\s*$',fromMe:true,use:'workspace',desc:'Save tasks, mark them done and track your next steps.',usage:'.todo add <task> | list | done <id> | reopen <id> | remove <id>'},wrap(async(m,arg,w,a)=>{
