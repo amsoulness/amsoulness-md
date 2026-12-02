@@ -12,10 +12,11 @@ const footer='──────────────\n👤 Amsoulness · asl
 function frameBody(text,accent='✦'){
  if(!text.trim()||text.startsWith('┌────────────────'))return text;
  let fenced=false;
- const lines=text.split('\n').map(line=>{
+ const source=text.split('\n');
+ const lines=source.map((line,index)=>{
   if(/^\s*```/.test(line)){fenced=!fenced;return line;}
   if(fenced)return line;
-  if(!line)return '│';
+  if(!line)return source[index-1]&&source[index+1]?'├─ ✧ ───────────':'│';
   // Decorate section headings, never command names, numbers or code values.
   const heading=/^\*[A-Z][A-Z0-9 &/·?—–,:+()! -]{2,65}\*$/.test(line);
   return '│ '+(heading?'✦ ':'')+line;

@@ -18,9 +18,9 @@ function commandGroups(commands, commandName, categoryLabel = s => s, locale = n
 function formatMenu({ groups, prefix, name, owner, user, mode, version, uptime }) {
  const count=groups.reduce((n,g)=>n+g.commands.length,0);
  const icons=categoryIcons;
- const intro=['*ASLNS / LAUNCH 🚀*','━━━━━━━━━━━━━━',`_AMSOULNESS · v${clean(version)}_`,'',`Hey ${clean(user).slice(0,28)||'there'} 👋`,`🔐 ${clean(mode)} · ⏱️ ${clean(uptime)} online`,'','*PICK A DIRECTION 🧭*','┌────────────────'];
+ const intro=['*ASLNS / LAUNCH 🚀*','━━━━━━━━━━━━━━',`_AMSOULNESS · v${clean(version)}_`,'',`Hey ${clean(user).slice(0,28)||'there'} 👋`,`${clean(mode)==='public'?'🌐':'🔐'} ${clean(mode)} · ⏱️ ${clean(uptime)} online`,'','*PICK A DIRECTION 🧭*','┌────────────────'];
  const shortcuts=['└────────────────','','──────────────','*QUICK MOVES ⚡*','_Pick a tool. Make it yours. ✨_',`${prefix}help <topic> · ${prefix}desk · ${prefix}settings`,'',`🧩 ${count} commands · ${clean(name).slice(0,24)}`,`👤 ${clean(owner).slice(0,24)} · aslns.online`];
- let categories=groups.map(g=>`│ ${icons[g.key]||'📂'} *${g.label}* · ${prefix}list ${g.key}`);
+ let categories=groups.map(g=>`│ ${icons[g.key]||'📂'} *${g.label}* [${g.commands.length}] · ${prefix}list ${g.key}`);
  let result=[...intro,...categories,...shortcuts].join('\n');
  if(result.length>1000){categories=groups.map(g=>`│ ${icons[g.key]||'📂'} ${prefix}list ${g.key}`);result=[...intro,...categories,...shortcuts].join('\n');}
  if(result.length>1000){categories=categories.slice(0,8);result=[...intro,...categories,`📂 ${prefix}list — all categories`,...shortcuts].join('\n');}

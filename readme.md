@@ -303,3 +303,7 @@ Live tasks show the real stages reached and elapsed time. Generic command comple
 ### Studio accents · 10.1.0
 
 Category-specific emoji border accents, highlighted section headings, numbered command entries and richer guide steps make replies easier to scan. Menus show mode and uptime badges with a compact quick-action section. Code fences, copyable command text, links, forwards and locale content retain their original values.
+
+### Shared message panels · 10.2.0
+
+Paragraphs throughout shared bot replies now have decorative section dividers, with category border accents and highlighted headings. The launch menu includes category command counts when space permits and distinct public/private badges. This applies to authored text and captions through the shared send and relay paths. Technical code blocks, forwarded messages, custom raw output, statuses and protocol actions stay intact.
