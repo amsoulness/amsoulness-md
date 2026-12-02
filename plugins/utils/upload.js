@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const axios = require("axios");
 const FormData = require("form-data");
 const fs = require("fs");
@@ -82,7 +87,6 @@ const uploadToImgbb = async (imagePath) => {
   }
 };
 
-// fetches a user-supplied URL: every hop must be a public http(s) host, and the body is capped
 async function fetchPublic(url, { maxBytes, timeout = 60000, maxRedirects = 5 } = {}) {
   let current = url;
   for (let hop = 0; hop <= maxRedirects; hop++) {

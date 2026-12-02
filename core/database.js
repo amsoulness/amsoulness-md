@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const { DataTypes } = require('sequelize');
 const { logger, sequelize } = require('../config');
 
@@ -110,7 +115,6 @@ const SessionVariable = sequelize.define('SessionVariable', {
     timestamps: true
 });
 
-// memoized: plugin table syncs wait on this single run
 let initializing = null;
 function initializeDatabase() {
     if (!initializing) initializing = runInitializeDatabase();
@@ -130,7 +134,8 @@ async function runInitializeDatabase() {
         logger.info('WhatsappSession tables synced.');
 
         await BotVariable.sync();
-        logger.info('BotVariable table synced.');
+        await SessionVariable.sync();
+        logger.info('BotVariable and SessionVariable tables synced.');
 
     } catch (error) {
         logger.error('DB initialization error:', error);

@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const { Module } = require("../main");
 const axios = require("axios");
 const { helpPrefix } = require("../core/plugins/registry");
@@ -20,14 +25,12 @@ const ytEngine = require("./utils/yt-engine");
 const { getString } = require("./utils/lang");
 const Lang = getString("youtube");
 const YT = getString("yt");
-// replies are matched against the current language and the old english text
 const hasAny = (text, ...marks) => marks.some((mark) => mark && text.includes(mark));
 const { spotifyTrack } = require("./utils/misc");
-const { accountKey } = require("./utils");
+const { accountKey, hostOnly } = require("./utils");
 
 const watchUrl = (id) => `https://www.youtube.com/watch?v=${id}`;
 
-// downloads started by a number reply wait their turn in the chat's queue, like commands do
 const inChatQueue = (message, name, job) =>
   queue(accountKey(message.jid), job, { name, jid: message.jid });
 
@@ -88,7 +91,6 @@ async function listedVideo(repliedText, n) {
 const showResult = (message, status, text) =>
   status ? message.edit(text, message.jid, status.key) : message.sendReply(text);
 
-// rowCommand(url) -> the command a tapped row runs
 async function runSearch(message, query, footer, errorLabel, list) {
   try {
     const buttons = ui.enabled();
@@ -334,7 +336,6 @@ const clockOf = (secs) => {
   return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
 };
 
-// .yts <url>: details for a single link (the target of a tapped search row)
 async function showVideoDetails(message, url) {
   try {
     const info = await getVideoInfo(url);
@@ -503,6 +504,7 @@ Module(
   },
   async (message, match) => {
     const arg = match[1]?.trim().toLowerCase();
+    if (arg !== "status" && !(await hostOnly(message))) return;
     const loggedIn = await ytEngine.isLoggedIn();
     if (arg === "status") {
       return await message.sendReply(loggedIn ? Lang.SIGNED_IN : Lang.NOT_SIGNED_IN);
@@ -539,6 +541,7 @@ Module(
     use: "owner",
   },
   async (message) => {
+    if (!(await hostOnly(message))) return;
     await ytEngine.logout();
     await message.sendReply(Lang.SIGNED_OUT);
   }

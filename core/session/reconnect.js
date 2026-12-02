@@ -1,9 +1,13 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const { bindings } = require("./baileys");
 
 const RECONNECT_BASE_MS = 1000;
 const RECONNECT_MAX_MS = 60000;
 const STABLE_CONNECTION_MS = 60000;
-// once the fast attempts are used up, keep trying at this pace instead of giving up
 const SLOW_RETRY_MS = 10 * 60 * 1000;
 const SLOW_RETRY_JITTER = 0.2;
 const SLOW_RETRY_LOG_EVERY_MS = 60 * 60 * 1000;

@@ -25,6 +25,10 @@ function branded(text){
  .replaceAll('https://raw.githubusercontent.com/souravkl11/raganork-md/main/package.json','https://raw.githubusercontent.com/amsoulness/amsoulness-md/main/package.json')
  .replaceAll('Raganork updated to','Amsoulness updated to').replaceAll('Raganork started!','Amsoulness started!');
 }
+function brandingCount(text){
+ // Source attribution is retained verbatim; only new runtime branding needs review.
+ return (text.replace(/^\/\/ Part of Raganork-MD, free software under version 3 of the GNU General Public\r?$/gm,'').match(/Raganork|raganork\.site/g)||[]).length;
+}
 function nextVersion(version){
  if(!/^\d+\.\d+\.\d+$/.test(version))throw new Error('Amsoulness needs a valid release version.');
  const [major,minor,patch]=version.split('.').map(Number);
@@ -82,7 +86,7 @@ function run(){
  state.upstreamVersion=JSON.parse(read(latest,'package.json')).version;
  for(const [file,value]of updates){
    const previous=read('HEAD',file)?.toString()||'';
-   if(value&&!value.includes(0)&&(value.toString().match(/Raganork|raganork\.site/g)||[]).length>(previous.match(/Raganork|raganork\.site/g)||[]).length)throw new Error('New upstream branding requires review: '+file);
+   if(value&&!value.includes(0)&&brandingCount(value.toString())>brandingCount(previous))throw new Error('New upstream branding requires review: '+file);
  }
  for(const [file,value]of updates){if(value===null)fs.unlinkSync(file);else{fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,value);}}
  const added=[...updates].filter(([file,value])=>value!==null&&!read('HEAD',file)).map(([file])=>file);
@@ -92,4 +96,4 @@ function run(){
  }finally{fs.rmSync(temp,{recursive:true,force:true});}
 }
 if(require.main===module){try{run();}catch(error){console.error(error.message);process.exitCode=1;}}
-module.exports={mergeJSON,eligible,branded,nextVersion};
+module.exports={mergeJSON,eligible,branded,nextVersion,brandingCount};

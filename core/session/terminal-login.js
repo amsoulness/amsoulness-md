@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const config = require("../../config");
 const { isHatchedId } = require("./hatchery");
 
@@ -7,7 +12,6 @@ const isLocalSession = (sessionId) =>
 const cleanNumber = (raw) => String(raw || "").replace(/\D/g, "");
 const isValidNumber = (digits) => digits.length >= 7 && digits.length <= 15;
 
-// comma-separated, one per "pair" session in SESSION order
 function pairingNumberFor(sessionId, env = process.env) {
   const numbers = String(env.PAIRING_NUMBER || "")
     .split(",")
@@ -17,6 +21,8 @@ function pairingNumberFor(sessionId, env = process.env) {
   const pairSessions = Object.keys(methods).filter((id) => methods[id] === "pair");
   return numbers[Math.max(pairSessions.indexOf(sessionId), 0)] || null;
 }
+
+const pairingCodeFrom = (env) => String(env.PAIRING_CODE || "").trim().toUpperCase();
 
 const PROMPT_TIMEOUT_MS = 2 * 60 * 1000;
 
@@ -49,10 +55,12 @@ async function askNumber(sessionId, input = process.stdin, output = process.stdo
 async function chooseLoginMethod(sessionId, env = process.env, input = process.stdin) {
   if ((config.LOGIN_METHODS || {})[sessionId] !== "pair") return { type: "qr" };
   const number = pairingNumberFor(sessionId, env);
-  if (number && isValidNumber(number)) return { type: "pairing", number };
+  const code = pairingCodeFrom(env);
+  const pairing = (n) => ({ type: "pairing", number: n, ...(code && { code }) });
+  if (number && isValidNumber(number)) return pairing(number);
   if (!number) {
     const typed = await askNumber(sessionId, input);
-    if (typed) return { type: "pairing", number: typed };
+    if (typed) return pairing(typed);
   }
   console.warn(
     number
@@ -73,7 +81,7 @@ async function handlePairing(bot, sock) {
   if (sock.__pairingRequested) return true;
   sock.__pairingRequested = true;
   try {
-    const code = await sock.requestPairingCode(method.number);
+    const code = await sock.requestPairingCode(method.number, method.code || undefined);
     if (bot.hatch?.onCode) {
       await bot.hatch.onCode(formatCode(code));
       return true;

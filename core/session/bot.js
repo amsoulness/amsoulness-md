@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const { logger } = require("../../config");
 const config = require("../../config");
 const { CustomAuthState } = require("../auth");
@@ -39,13 +44,13 @@ class WhatsAppBot {
     this.stopReason = null;
     this.lastSlowRetryLogAt = 0;
     this.loginMethod = null;
-    // set by core/session/hatchery.js while a chat-started link is running
     this.hatch = null;
 
     const caches = createSessionCaches();
     this.groupCache = caches.groupCache;
     this.contactCache = caches.contactCache;
     this.messageCache = caches.messageCache;
+    this.editSecrets = caches.editSecrets;
     this.revokedIds = caches.revokedIds;
   }
 
@@ -121,27 +126,14 @@ class WhatsAppBot {
       }
       this.authState = new CustomAuthState(this.sessionId);
       const local = isLocalSession(this.sessionId);
-      let sessionLoaded = false;
-      try {
-        await this.authState.loadSession({ skipBackend: local });
-        sessionLoaded = Object.keys(this.authState.creds).length > 0;
-      } catch (error) {
-        logger.warn(
-          { session: this.sessionId, err: error },
-          `Failed to load session from database`,
-        );
-        console.warn(
-          `⚠️ Failed to load session from database: ${this.sessionId}`,
-        );
-      }
+      await this.authState.loadSession({ skipBackend: local });
+      let sessionLoaded = Object.keys(this.authState.creds).length > 0;
       if (local && !this.authState.isLinked()) {
-        // a saved hatched bot can only be linked again from chat, never the terminal
         if (isHatchedId(this.sessionId) && !this.hatch) {
           throw new Error(
             `Hatched bot ${this.sessionId} has no stored login. Link it again with the hatch command.`,
           );
         }
-        // keep the identity of a link attempt that's still running
         if (!this.loginMethod || !sessionLoaded) {
           this.loginMethod = this.hatch?.method || (await chooseLoginMethod(this.sessionId));
           this.authState.startFresh();

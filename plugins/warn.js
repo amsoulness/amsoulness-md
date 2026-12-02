@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const { Module } = require("../main");
 
 const config = require("../config");
@@ -5,7 +10,7 @@ const config = require("../config");
 const {
 
   isAdmin,
-
+  kickMember,
   getWarn,
 
   setWarn,
@@ -25,8 +30,7 @@ const {
 const { setVar } = require("./manage");
 
 const { isSudo } = require("../core/sudo");
-
-const { isBot } = require("../core/identity");
+const { isBot, adminAccessFor } = require("../core/identity");
 
 
 
@@ -84,14 +88,13 @@ async function checkWarnings(message, targetUser) {
 
     );
 
-
-
+    const mentions = [targetUser];
     warnings.slice(0, 5).forEach((warn, index) => {
 
       const date = new Date(warn.timestamp).toLocaleString();
-
-      const warnedByNumeric = warn.warnedBy?.split("@")[0];
-
+      const warnedBy = warn.warnedBy.replace(/:\d+(?=@)/, "");
+      const warnedByNumeric = warnedBy.split("@")[0];
+      mentions.push(warnedBy);
       warningsList += Lang.HISTORY_ITEM.format(index + 1, warn.reason, warnedByNumeric, date);
 
     });
@@ -121,9 +124,7 @@ async function checkWarnings(message, targetUser) {
     await message.client.sendMessage(message.jid, {
 
       text: warningsList,
-
-      mentions: [targetUser, ...warnings.slice(0, 5).map((w) => w.warnedBy)],
-
+      mentions,
     });
 
   } catch (error) {
@@ -307,7 +308,7 @@ Module(
   {
 
     pattern: "warn(ings|list|stats)?(?:\\s+(.*))?$",
-
+    adminOnly: true,
     fromMe: false,
 
     desc: Lang.WARN_DESC,
@@ -358,10 +359,9 @@ Module(
 
     }
 
-
-
-    const targetUser = message.mention?.[0] || message.reply_message?.jid;
-
+    const leadingNumber = args.match(/^@(\d+)/)?.[1];
+    const leadingMention = message.mention?.find((jid) => jid.split(/[:@]/)[0] === leadingNumber);
+    const targetUser = leadingMention || message.reply_message?.jid || message.mention?.[0];
     if (!targetUser) {
 
       return await message.sendReply(Lang.WARN_HELP.replaceAll("{p}", helpPrefix()));
@@ -415,41 +415,13 @@ Module(
 
 
       if (warnData.exceeded) {
-
-        try {
-
-          await message.client.groupParticipantsUpdate(
-
-            message.jid,
-
-            [targetUser],
-
-            "remove"
-
-          );
-
-
-
-          await message.client.sendMessage(message.jid, {
-
-            text: Lang.KICKED.format(targetNumericId, reason, currentWarns, getWarnLimit()),
-
-            mentions: [targetUser],
-
-          });
-
-        } catch (kickError) {
-
-          await message.client.sendMessage(message.jid, {
-
-            text: Lang.KICK_FAILED.format(targetNumericId, currentWarns, getWarnLimit()),
-
-            mentions: [targetUser],
-
-          });
-
-        }
-
+        const kicked = await kickMember(message.client, message.jid, targetUser);
+        await message.client.sendMessage(message.jid, {
+          text: kicked
+            ? Lang.KICKED.format(targetNumericId, reason, currentWarns, getWarnLimit())
+            : Lang.KICK_FAILED.format(targetNumericId, currentWarns, getWarnLimit()),
+          mentions: [targetUser],
+        });
       } else {
 
         await message.client.sendMessage(message.jid, {
@@ -485,7 +457,7 @@ Module(
   {
 
     pattern: "rmwarn ?(.*)",
-
+    adminOnly: true,
     fromMe: false,
 
     desc: Lang.RMWARN_DESC,
@@ -497,15 +469,12 @@ Module(
   },
 
   async (message, match) => {
+    if (!message.isGroup) {
+      if (message.fromOwner) await message.sendReply(Lang.GROUP_ONLY);
+      return;
+    }
 
-    if (!message.isGroup)
-
-      return await message.sendReply(Lang.GROUP_ONLY);
-
-
-
-    let adminAccess = config.ADMIN_ACCESS
-
+    let adminAccess = adminAccessFor(message.jid)
       ? await isAdmin(message, message.sender)
 
       : false;
@@ -597,7 +566,7 @@ Module(
   {
 
     pattern: "resetwarn ?(.*)",
-
+    adminOnly: true,
     fromMe: false,
 
     desc: Lang.RESETWARN_DESC,
@@ -609,24 +578,16 @@ Module(
   },
 
   async (message, match) => {
+    if (!message.isGroup) {
+      if (message.fromOwner) await message.sendReply(Lang.GROUP_ONLY);
+      return;
+    }
 
-    if (!message.isGroup)
-
-      return await message.sendReply(Lang.GROUP_ONLY);
-
-
-
-    let adminAccess = config.ADMIN_ACCESS
-
+    let adminAccess = adminAccessFor(message.jid)
       ? await isAdmin(message, message.sender)
 
       : false;
-
-    if (!message.fromOwner && !adminAccess) {
-
-      return await message.sendReply(Lang.RESET_NEED_ADMIN);
-
-    }
+    if (!message.fromOwner && !adminAccess) return;
 
 
 

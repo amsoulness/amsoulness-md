@@ -1,4 +1,8 @@
-// youtube info and downloads over SABR. notes: yt-workstation/README.md
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const fs = require("fs");
 const path = require("path");
 const { Readable } = require("stream");
@@ -207,7 +211,6 @@ function refreshProfiles(url) {
   return profilesFetch;
 }
 
-// remote first, then built-ins not overridden by name. only the first call waits for the fetch
 async function tvProfiles() {
   if (forcedProfiles) return forcedProfiles;
   const url = (process.env.YT_PROFILES_URL ?? PROFILES_URL).trim();

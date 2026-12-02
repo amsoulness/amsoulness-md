@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const { Module } = require("../main");
 
 const { scheduledMessages } = require("./utils/db/schedulers");
@@ -50,10 +55,7 @@ function localDate(year, month, day, hours, minutes) {
 
 }
 
-
-
-// returns the moment to store: one minute before the requested time, as the minute scheduler expects
-
+// relative forms are stored a minute early, clock and date forms exactly
 function parseTime(timeStr, now = new Date()) {
 
   const text = String(timeStr).trim();
@@ -117,9 +119,7 @@ function parseTime(timeStr, now = new Date()) {
     target.setHours(hours, minutes, 0, 0);
 
     if (target < now) target.setDate(target.getDate() + 1);
-
-    return new Date(target.getTime() - MINUTE);
-
+    return target;
   }
 
 
@@ -131,9 +131,7 @@ function parseTime(timeStr, now = new Date()) {
     const [year, month, day, hours, minutes] = iso.slice(1).map(Number);
 
     const date = localDate(year, month, day, hours, minutes);
-
-    return date && new Date(date.getTime() - MINUTE);
-
+    return date;
   }
 
 
@@ -145,16 +143,15 @@ function parseTime(timeStr, now = new Date()) {
     const [a, b, year, hours, minutes] = slashed.slice(1).map(Number);
 
     const date = localDate(year, b, a, hours, minutes) || localDate(year, a, b, hours, minutes);
-
-    return date && new Date(date.getTime() - MINUTE);
-
+    return date;
   }
 
   return null;
 
 }
 
-
+// the minute poll sends a row at the first tick after its stored time
+const dueOf = (stored) => new Date(Math.ceil(stored.getTime() / 60000) * 60000);
 
 function formatTime(date) {
 
@@ -269,7 +266,8 @@ async function createMessageObject(replyMessage) {
     messageObj._mediaType = "sticker";
 
   }
-
+  const { _mediaType, ...rest } = messageObj;
+  if (!Object.keys(rest).length) throw new Error("UNSUPPORTED");
   return JSON.stringify(messageObj);
 
 }
@@ -293,9 +291,7 @@ async function listScheduled(m) {
     pending.sort((a, b) => a.scheduleTime.getTime() - b.scheduleTime.getTime());
 
     pending.forEach((msg, index) => {
-
-      const due = new Date(msg.scheduleTime.getTime() + 60000);
-
+      const due = dueOf(msg.scheduleTime);
       const preview = JSON.parse(msg.message);
 
       let content = preview.text || preview.caption || Lang.MEDIA_MESSAGE;
@@ -421,9 +417,7 @@ Module(
       );
 
     }
-
-    const originalTime = new Date(scheduleTime.getTime() + 60000);
-
+    const originalTime = dueOf(scheduleTime);
     if (originalTime <= new Date()) {
 
       return await m.sendReply(Lang.PAST);
@@ -463,7 +457,7 @@ Module(
         );
 
       }
-
+      if (error.message === "UNSUPPORTED") return await m.sendReply(Lang.UNSUPPORTED);
       console.error("Schedule error:", error);
 
       await m.sendReply(Lang.FAILED);

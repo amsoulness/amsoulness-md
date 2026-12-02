@@ -1,4 +1,8 @@
-// opt-in interactive messages (legacy lists, native flow buttons) with a plain-text fallback.
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 // a tap comes back as the row/button id, which normalize.js turns into command text,
 // so every id here is a real, typeable command.
 const config = require("../config");
@@ -23,7 +27,6 @@ const clip = (s, n) => {
 
 const enabled = () => config.BUTTONS === true;
 
-// command text for an id; uses the first handler, or none when handlers are off
 function cmd(name, ...args) {
   const { helpPrefix } = require("./plugins/registry");
   return [`${helpPrefix()}${name}`, ...args.filter((a) => a !== undefined && a !== null && a !== "")]
@@ -60,7 +63,6 @@ async function prepareHeaderMedia(client, { image, video, document, fileName, mi
   return null;
 }
 
-// low level: native flow interactiveMessage, relayed with the biz node. throws on failure.
 async function sendInteractive(client, jid, content, { quoted = null, ephemeralExpiration = null } = {}) {
   content = presentation.styleInteractiveOptions(content, context.current()?.presentation || {});
   const { generateWAMessageFromContent } = await loadBaileys();
@@ -171,7 +173,7 @@ async function sendLegacyList(client, jid, opts, { quoted = null } = {}) {
     description: opts.body ?? opts.text,
     buttonText: clip(opts.button || "Select", LIMITS.listButton),
     footerText: opts.footer || "",
-    listType: 1, // SINGLE_SELECT
+    listType: 1,
     sections: sections
       .filter((sec) => sec.rows?.length)
       .map((sec) => ({
@@ -193,10 +195,8 @@ async function sendLegacyList(client, jid, opts, { quoted = null } = {}) {
   return waMessage;
 }
 
-// opts: { text (fallback), header?, body?, footer?, button, sections: [{ title, rows: [{ title, description?, id }] }], extraButtons? }
 const sendList = (client, jid, opts, sendOpts) => send(client, jid, opts, null, sendOpts, sendLegacyList);
 
-// opts: { text (fallback), body?, header?, footer?, buttons: [{ text, id } | { text, url } | { text, copy }], image? }
 const sendButtons = (client, jid, opts, sendOpts) => send(client, jid, opts, opts.buttons.map(toNativeButton), sendOpts);
 
 module.exports = { enabled, cmd, clip, sendInteractive, sendLegacyList, sendList, sendButtons, LIMITS };

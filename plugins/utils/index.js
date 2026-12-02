@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const dbOperations = require("./db/functions");
 const mediaProcessing = require("./mediaProcessors");
 const utils = require("./misc");
@@ -13,6 +18,7 @@ const {
   antilinkConfig,
   antiStatusMention,
   antiword,
+  oldAntiword,
   antifake,
   antipromote,
   antidemote,
@@ -42,6 +48,7 @@ const {
   parseUptime,
   isNumeric,
   isAdmin,
+  kickMember,
   mentionjid,
   getJson,
   bytesToSize,
@@ -85,6 +92,7 @@ module.exports = {
   antilinkConfig,
   antiStatusMention,
   antiword,
+  oldAntiword,
   antifake,
   antipromote,
   antidemote,
@@ -110,6 +118,7 @@ module.exports = {
   parseUptime,
   isNumeric,
   isAdmin,
+  kickMember,
   mentionjid,
   getJson,
   bytesToSize,

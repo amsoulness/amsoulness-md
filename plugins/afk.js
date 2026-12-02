@@ -1,9 +1,22 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const { Module } = require("../main");
 const { cooldown, accountKey, timeSince } = require("./utils");
 const config = require("../config");
+const { botIds } = require("../core/identity");
 const { setVar } = require("./manage");
+const { currentHandlerPrefix } = require("../core/plugins/registry");
+const { parseText } = require("../core/pipeline/normalize");
 const { getString } = require("./utils/lang");
 const Lang = getString("afk");
+
+const ownerLid = (message) => {
+  const { lid, lidNumber } = botIds(message.client);
+  return lidNumber ? lid : null;
+};
 
 const NOTICE_COOLDOWN_MS = 5 * 60 * 1000;
 
@@ -36,6 +49,10 @@ function afkCache() {
     afkCaches.set(key, cache);
   }
   return cache;
+}
+
+function isAfkCommand(text) {
+  return new RegExp(`${currentHandlerPrefix()}afk(?:\\s|$)`, "s").test(parseText(text) || "");
 }
 
 function formatDuration(ms) {
@@ -96,7 +113,6 @@ async function removeAFK(userJid) {
   return afkData;
 }
 
-// batch counter/last-seen writes, one timer per account
 const afkSaveTimers = new Map();
 function scheduleAFKSave() {
   const key = accountKey();
@@ -145,7 +161,8 @@ Module(
     usage: Lang.CMD_USAGE,
   },
   async (message, match) => {
-    const userJid = message.sender;
+    // in a DM we sent, message.sender is the peer, not the owner
+    const userJid = message.fromMe ? (ownerLid(message) || message.sender) : message.sender;
     const input = match[1]?.trim();
 
     if (input?.toLowerCase() === "list") {
@@ -205,12 +222,14 @@ Module(
   async (message) => {
     try {
       if (message.fromBot) return;
-      const senderJid = message.sender;
+      const botOwnerJid = ownerLid(message);
+      const senderJid = message.fromMe && botOwnerJid ? botOwnerJid : message.sender;
       const chatJid = message.jid;
       const isGroup = message.isGroup;
       const isDM = !isGroup;
 
       if (isAFK(senderJid)) {
+        if (isAfkCommand(message.text)) return;
         const afkData = await removeAFK(senderJid);
         if (afkData) {
           const timeAFK = formatDuration(
@@ -254,8 +273,7 @@ Module(
         }
       }
 
-      if (isDM) {
-        const botOwnerJid = message.client.user?.lid?.split(":")[0] + "@lid";
+      if (isDM && !message.fromMe) {
         if (botOwnerJid && isAFK(botOwnerJid)) {
           const afkData = getAFKData(botOwnerJid);
           await incrementMessageCount(botOwnerJid);

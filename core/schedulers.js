@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const config = require("../config");
 const context = require("./context");
 const events = require("./events");
@@ -125,6 +130,13 @@ async function sendDueMessages(client, sessionId) {
           messageData = { text: msg.dataValues.message };
         }
 
+        const sendable = ["text", "image", "video", "audio", "document", "sticker"].some((k) => messageData?.[k]);
+        if (!sendable) {
+          console.error(`Dropping unsendable scheduled message ${msg.dataValues.id}`);
+          await scheduledMessages.markAsSent(msg.dataValues.id);
+          continue;
+        }
+
         await client.sendMessage(jid, messageData);
         await scheduledMessages.markAsSent(msg.dataValues.id);
         console.log(`✅ Sent scheduled message to ${jid}`);
@@ -235,7 +247,6 @@ const inContainer = () => {
 };
 const deploysOnRender = () => detectPlatform() === "render" && !!config.RENDER_API_KEY;
 
-// true when it updated or told the owner why not; false when there was nothing it could do
 async function performAutoUpdate() {
   if (!config.AUTO_UPDATE || isAutoUpdating) return false;
 

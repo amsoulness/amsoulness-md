@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const { WhatsAppBot } = require("./bot");
 const { logger, SESSION } = require('../../config');
 const { sequelize } = require("../database");
@@ -8,6 +13,7 @@ const { ownerTarget } = require("../identity");
 const hatchery = require("./hatchery");
 
 const RECENT_ANNOUNCEMENTS = 50;
+const SHUTDOWN_SETTLE_MS = 500;
 
 class BotManager {
     constructor() {
@@ -45,7 +51,6 @@ class BotManager {
         }
     }
 
-    // SESSION from env plus bots added from chat with .hatch
     async sessionIds() {
         try {
             const hatched = await hatchery.loadRegistry();
@@ -132,21 +137,6 @@ class BotManager {
             this.feed = null;
         }
 
-    try {
-      stopFlushTimer();
-      await flushQueueOnShutdown();
-    } catch (err) {
-      logger.error({ err }, "Failed to flush message queue during shutdown");
-    }
-
-    try {
-      logger.info("Saving all session data before shutdown...");
-      await CustomAuthState.saveAllSessions();
-      logger.info("All session data saved successfully");
-    } catch (error) {
-      logger.error({ err: error }, "Error saving sessions during shutdown");
-    }
-
         for (const [sessionId, bot] of this.bots.entries()) {
             try {
                 await bot.disconnect(false);
@@ -156,6 +146,22 @@ class BotManager {
             }
         }
         this.bots.clear();
+        await new Promise((resolve) => setTimeout(resolve, SHUTDOWN_SETTLE_MS));
+
+        try {
+            stopFlushTimer();
+            await flushQueueOnShutdown();
+        } catch (err) {
+            logger.error({ err }, "Failed to flush message queue during shutdown");
+        }
+
+        try {
+            logger.info("Saving all session data before shutdown...");
+            await CustomAuthState.saveAllSessions();
+            logger.info("All session data saved successfully");
+        } catch (error) {
+            logger.error({ err: error }, "Error saving sessions during shutdown");
+        }
 
         try {
             CustomAuthState.stopPeriodicSave();

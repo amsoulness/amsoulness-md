@@ -1,4 +1,8 @@
-// git updates for .update and auto-update. dependencies live on `deps` for test stubs.
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const fs = require("fs").promises;
 const path = require("path");
 const axios = require("axios");
@@ -175,7 +179,6 @@ function createUpdater(overrides = {}) {
     return moved;
   }
 
-  // version bumps touch package.json too
   async function depsChanged(from, to) {
     const changed = String(await deps.git.diff([from, to, "--name-only"])).split("\n").map((f) => f.trim());
     if (changed.includes("yarn.lock")) return true;

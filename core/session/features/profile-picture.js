@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const { loadBaileys } = require("../../helpers");
 
 async function streamToBuffer(stream) {
@@ -65,7 +70,6 @@ async function generateProfilePicture(mediaUpload) {
   }
 }
 
-// sets the bot's own picture, or another jid's when the bot may (group admin)
 async function setProfilePicture(bot, jid, content) {
   const { jidNormalizedUser } = await loadBaileys();
   if (!jid) {

@@ -1,4 +1,7 @@
-// normalize -> middleware chain (`async (env, next)`; skipping next() drops the message) -> dispatcher
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
 
 function compose(stack) {
   return (env, last) => {
@@ -22,8 +25,8 @@ const { normalize } = require("./normalize");
 const { dispatch } = require("./dispatcher");
 
 const middleware = [
-  require("./middleware/receipts"),
   require("./middleware/blocklist"),
+  require("./middleware/receipts"),
   require("./middleware/store"),
   require("./middleware/antibot"),
   require("./middleware/antispam"),

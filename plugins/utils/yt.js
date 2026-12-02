@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const { ensureProgress } = require('../../core/services/live-progress');
 const fs = require("fs");
 const path = require("path");
@@ -21,7 +26,6 @@ const { getString } = require("./lang");
 const Lang = getString("yt");
 
 const tempDir = () => getTempSubdir("yt");
-// above this a video goes out as a document instead of an inline video
 const VIDEO_SIZE_LIMIT = 150 * 1024 * 1024;
 const DEFAULT_MAX_DURATION_MIN = 60;
 // WhatsApp accepts documents up to 2 GB, so the download cap sits there, not at the inline-video limit
@@ -152,6 +156,7 @@ async function getVideoInfo(url) {
     thumbnail: info.thumbnail,
     channel: { name: info.author },
     formats,
+    rawFormats: info.formats,
   };
 }
 
@@ -168,8 +173,11 @@ async function downloadVideo(url, quality = "360p", { onStage } = {}) {
   const info = await getVideoInfo(url);
   const target = /p$/i.test(quality) ? quality.toLowerCase() : `${quality}p`;
   const videos = info.formats.filter((f) => f.type === "video");
+  const picked = info.rawFormats
+    ? engine._internals.pickVideo(info.rawFormats, target)
+    : videos.find((f) => f.quality === target) || videos.at(-1);
   assertWithinLimits(info, [
-    videos.find((f) => f.quality === target) || videos.at(-1),
+    picked,
     info.formats.find((f) => f.type === "audio"),
   ]);
 
@@ -313,7 +321,6 @@ async function searchYoutube(query, limit = 10) {
   }));
 }
 
-// [{ quality, size }] best first, plus { audio: true, size } when an audio stream exists
 function qualityOptions(info) {
   const videoFormats = (info.formats || [])
     .filter((f) => f.type === "video" && f.quality)
@@ -357,8 +364,6 @@ async function fetchCover(thumbnail, files) {
   }
 }
 
-// aac is stream-copied into a tagged m4a; opus/webm is encoded to mp3, or with keepOpus
-// stream-copied into a tagged .opus (ogg can't carry the cover)
 async function tagAudio(input, tags, files, { keepOpus = false } = {}) {
   const aac = !input.endsWith(".webm");
   if (!aac && keepOpus && ffmpeg) {

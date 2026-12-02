@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const { ensureProgress } = require('../core/services/live-progress');
 const { Module } = require("../main");
 const {
@@ -150,9 +155,7 @@ Module(
     use: "download",
   },
   async (message, match) => {
-    let videoLink = !message.reply_message?.message
-      ? match[1]
-      : message.reply_message.message;
+    let videoLink = match[1] || message.reply_message?.message;
 
     if (/\bhttps?:\/\/\S+/gi.test(videoLink)) {
       videoLink = videoLink.match(/\bhttps?:\/\/\S+/gi)[0];
@@ -296,7 +299,8 @@ Module(
       const quotedMessage = message.reply_message
         ? message.quoted
         : message.data;
-      await message.sendMessage({ url }, "video", { quoted: quotedMessage });
+      const type = /\.(jpg|jpeg|png|webp|heic)(\?|$)/i.test(url) ? "image" : "video";
+      await message.sendMessage({ url }, type, { quoted: quotedMessage });
     } else {
       let desiredCount = Math.min(Math.max(parseInt(userQuery.split(",")[1]) || 5, 1), 10);
       let searchQuery = userQuery.split(",")[0] || userQuery;

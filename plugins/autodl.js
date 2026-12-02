@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const { Module, commands } = require("../main");
 const config = require("../config");
 const { helpPrefix, patternFor, commandName } = require("../core/plugins/registry");
@@ -20,7 +25,7 @@ const {
 
 const URL_PATTERNS = {
   instagram:
-    /^https?:\/\/(?:www\.)?instagram\.com\/(?:p\/[A-Za-z0-9_-]+\/?|share\/(?:(?:p|reel|tv)\/)?[A-Za-z0-9_-]+\/?|reel\/[A-Za-z0-9_-]+\/?|tv\/[A-Za-z0-9_-]+\/?|stories\/[A-Za-z0-9_.-]+\/\d+\/?)(?:\?.*)?$/i,
+    /^https?:\/\/(?:www\.)?instagram\.com\/(?:p\/[A-Za-z0-9_-]+\/?|share\/(?:(?:p|reel|tv)\/)?[A-Za-z0-9_-]+\/?|reel\/[A-Za-z0-9_-]+\/?|tv\/[A-Za-z0-9_-]+\/?|stories\/[A-Za-z0-9_.-]+\/\d+\/?)(?:[?&].*)?$/i,
   youtube:
     /^https?:\/\/(?:www\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/[A-Za-z0-9_-]+\/?)|youtu\.be\/)([A-Za-z0-9_-]{11})?(?:[\?&].*)?$/i,
   spotify:
@@ -60,7 +65,6 @@ function detectPlatform(url) {
   return null;
 }
 
-// true when the dispatcher will run one of the download commands for this text
 function isAlreadyCommand(text) {
   const parsed = applyAlias(parseText(text));
   if (!parsed) return false;
@@ -160,11 +164,15 @@ async function downloadPinterest(message, urls) {
   }
 
   if (allMediaUrls.length === 1) {
-    await message.sendMessage({ url: allMediaUrls[0] }, "video", {
-      quoted: quotedMessage,
-    });
+    await message.sendMessage(
+      { url: allMediaUrls[0] },
+      isImageUrl(allMediaUrls[0]) ? "image" : "video",
+      { quoted: quotedMessage },
+    );
   } else {
-    const albumObject = allMediaUrls.map((mediaUrl) => ({ video: mediaUrl }));
+    const albumObject = allMediaUrls.map((mediaUrl) =>
+      isImageUrl(mediaUrl) ? { image: mediaUrl } : { video: mediaUrl },
+    );
     await message.client.albumMessage(message.jid, albumObject, message.data);
   }
 }
@@ -202,7 +210,6 @@ async function downloadSpotify(message, url) {
   }
 }
 
-// one platform per message, in this order; for most only the first link is taken
 async function downloadLinks(message, text, platformGroups) {
   try {
     if (platformGroups.youtube) {
@@ -243,22 +250,40 @@ async function downloadLinks(message, text, platformGroups) {
   }
 }
 
+const chatList = (key) =>
+  String(config[key] || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+function autodlOn(chatJid) {
+  if (chatList("AUTODL_OFF").includes(chatJid)) return false;
+  const isGroup = chatJid.includes("@g.us");
+  return (
+    chatList("AUTODL").includes(chatJid) ||
+    (isGroup && config.AUTODL_ALL_GROUPS === "true") ||
+    (!isGroup && config.AUTODL_ALL_DMS === "true")
+  );
+}
+
+function captionText(message) {
+  const content = message.data?.message;
+  return (
+    content?.imageMessage?.caption ||
+    content?.videoMessage?.caption ||
+    content?.documentMessage?.caption ||
+    content?.documentWithCaptionMessage?.message?.documentMessage?.caption ||
+    ""
+  );
+}
+
 Module({ on: "text" }, async (message) => {
   try {
     if (message.fromBot) return;
     const chatJid = message.jid;
-    const isGroup = chatJid.includes("@g.us");
-    const enabled = String(config.AUTODL || "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const autodlEnabledForChat =
-      enabled.includes(chatJid) ||
-      (isGroup && config.AUTODL_ALL_GROUPS === "true") ||
-      (!isGroup && config.AUTODL_ALL_DMS === "true");
-    if (!autodlEnabledForChat) return;
+    if (!autodlOn(chatJid)) return;
 
-    const text = message.text || "";
+    const text = message.text || captionText(message);
     if (isAlreadyCommand(text)) return;
 
     const platformGroups = {};
@@ -304,8 +329,7 @@ Module(
     };
 
     if (!input) {
-      const enabledList = readList();
-      const enabled = enabledList.includes(chatJid);
+      const enabled = autodlOn(chatJid);
       const globalGroups = config.AUTODL_ALL_GROUPS === "true";
       const globalDMs = config.AUTODL_ALL_DMS === "true";
 
@@ -333,6 +357,8 @@ Module(
         const enabledList = readList();
         if (!enabledList.includes(chatJid)) enabledList.push(chatJid);
         await setVar("AUTODL", enabledList.join(","));
+        const off = chatList("AUTODL_OFF");
+        if (off.includes(chatJid)) await setVar("AUTODL_OFF", off.filter((x) => x !== chatJid).join(","));
         return await say(Lang.ON_CHAT);
       }
     }
@@ -347,6 +373,7 @@ Module(
       } else {
         const enabledList = readList().filter((x) => x !== chatJid);
         await setVar("AUTODL", enabledList.join(","));
+        await setVar("AUTODL_OFF", [...new Set([...chatList("AUTODL_OFF"), chatJid])].join(","));
         return await say(Lang.OFF_CHAT);
       }
     }

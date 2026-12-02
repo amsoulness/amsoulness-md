@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const config = require("../config");
 const context = require("./context");
 const { isGroup: isGroupJid } = require("./identity");
@@ -61,12 +66,10 @@ const User = config.sequelize.define(
   },
 );
 
-// anti-delete cache, kept 48h
 const AntiDeleteCache = config.sequelize.define(
   "AntiDeleteCache",
   {
     accountId: accountColumn,
-    // <accountId>:<id>_<timestamp>; rows from before accounts are <id>_<timestamp>
     messageId: {
       type: DataTypes.STRING,
       allowNull: false,
@@ -85,7 +88,6 @@ const AntiDeleteCache = config.sequelize.define(
       type: DataTypes.JSON,
       allowNull: false,
     },
-    // raw whatsapp message id, exact-match lookups (messageId is id_timestamp)
     msgId: {
       type: DataTypes.STRING,
       allowNull: true,
@@ -446,12 +448,14 @@ async function storeMessage(msgData) {
 
 const spamKey = (userJid, chatJid) => `${context.accountId() || "_"}:${userJid}_${chatJid}`;
 
-async function trackSpamMessage(userJid, chatJid, messageId) {
+async function trackSpamMessage(userJid, chatJid, messageId, timestampMs = Date.now()) {
   if (!userJid || !chatJid || !messageId) return;
+  const ts = Number.isFinite(timestampMs) ? timestampMs : Date.now();
   const key = spamKey(userJid, chatJid);
   if (!spamTracker.has(key)) spamTracker.set(key, []);
   const entries = spamTracker.get(key);
-  entries.push({ ts: Date.now(), id: messageId });
+  if (entries.some((e) => e.id === messageId)) return;
+  entries.push({ ts, id: messageId });
   if (entries.length > 100) entries.shift();
 }
 
@@ -464,7 +468,6 @@ async function getRecentMessageCount(userJid, chatJid, timeWindowMs) {
   return recentSpamEntries(userJid, chatJid, timeWindowMs).length;
 }
 
-// message ids inside the window, so antispam can delete what triggered it
 async function getRecentSpamIds(userJid, chatJid, timeWindowMs) {
   return recentSpamEntries(userJid, chatJid, timeWindowMs).map((e) => e.id);
 }
@@ -648,6 +651,29 @@ async function getFullMessage(messageKeyIdOnly) {
   } catch (error) {
     console.error("Error fetching full message:", error);
     return { found: false, messageData: null, error: error.message };
+  }
+}
+
+async function saveGroupNames(groups) {
+  const names = new Map(groups.filter((g) => g.id && g.subject).map((g) => [g.id, g.subject]));
+  const rows = [...names].map(([jid, name]) => ({ jid, type: "group", name }));
+  if (!rows.length) return;
+  try {
+    await Chat.bulkCreate(rows, { updateOnDuplicate: ["name", "updatedAt"] });
+  } catch (error) {
+    logger.warn({ err: error }, "Failed to save group names");
+  }
+}
+
+async function getGroupName(sock, jid) {
+  const saved = await Chat.findByPk(jid).catch(() => null);
+  if (saved?.name) return saved.name;
+  try {
+    const { subject } = await sock.groupMetadata(jid);
+    await saveGroupNames([{ id: jid, subject }]);
+    return subject || null;
+  } catch {
+    return null;
   }
 }
 
@@ -865,6 +891,8 @@ module.exports = {
   getFullMessage,
   reviveBuffers,
   fetchRecentChats,
+  saveGroupNames,
+  getGroupName,
   flushQueueOnShutdown,
   stopFlushTimer,
   getQueueLength: () => messageQueue.length,

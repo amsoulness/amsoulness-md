@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const { Module } = require("../main");
 const config = require("../config");
 const axios = require("axios");
@@ -6,6 +11,7 @@ const path = require("path");
 const { execFileSync } = require("child_process");
 const { commands, commandName, withSource, unload } = require("../core/plugins/registry");
 const { PluginDB, installPlugin } = require("./sql/plugin");
+const { hostOnly } = require("./utils/guards");
 let { getString } = require("./utils/lang");
 let Lang = getString("external_plugin");
 
@@ -63,7 +69,6 @@ async function isShippedFile(name) {
 const protectedReply = (name) =>
   Lang.PROTECTED.format(name);
 
-// loads the plugin now; on failure the previous version is restored
 function loadPlugin(file, previous) {
   unload(file);
   try {
@@ -193,6 +198,7 @@ Module(
     desc: Lang.INSTALL_DESC,
   },
   async (message, match) => {
+    if (!(await hostOnly(message))) return;
     match = match[1] !== "" ? match[1] : message.reply_message.text;
     if (!match || !/\bhttps?:\/\/\S+/gi.test(match))
       return await message.send(Lang.NEED_URL);
@@ -260,6 +266,7 @@ Module(
     desc: Lang.PLUGIN_DESC,
   },
   async (message, match) => {
+    if (!(await hostOnly(message))) return;
     var plugins = await PluginDB.findAll();
     if (match[1] !== "") {
       var plugin = plugins.filter(
@@ -302,12 +309,13 @@ Module(
     desc: Lang.REMOVE_DESC,
   },
   async (message, match) => {
+    if (!(await hostOnly(message))) return;
     if (match[1] === "") return await message.send(Lang.NEED_PLUGIN);
     if (await isShippedFile(match[1])) {
       await PluginDB.sync();
       const stale = await PluginDB.findAll({ where: { name: match[1] } });
       if (!stale.length) return await message.sendReply(protectedReply(match[1]));
-      await stale[0].destroy();
+      for (const row of stale) await row.destroy();
       return await message.sendReply(
         Lang.STALE_REMOVED.format(match[1])
       );
@@ -320,7 +328,7 @@ Module(
     if (plugin.length < 1) {
       return await message.send(Lang.NO_PLUGIN);
     } else {
-      await plugin[0].destroy();
+      for (const row of plugin) await row.destroy();
       const file = fileOf(match[1]);
       if (path.dirname(file) === __dirname && !/[\\/]/.test(match[1])) {
         unload(file);
@@ -340,6 +348,7 @@ Module(
     desc: Lang.PUPDATE_DESC,
   },
   async (m, match) => {
+    if (!(await hostOnly(m))) return;
     const plugin = match[1];
     if (!plugin) return await m.send(Lang.NEED_PLUGIN);
     if (!NAME_RE.test(plugin)) return await m.send(INVALID_NAME);

@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 function TimeCalculator(a) {
 
   let b = Math.floor(a / 31536e3),
@@ -35,10 +40,6 @@ const { Module } = require("../main");
 const { getString } = require("./utils/lang");
 
 const Lang = getString("test");
-
-
-
-// dd/mm/yyyy or dd-mm-yyyy as a local date, null when it is not a real day
 
 function parseDate(text) {
 

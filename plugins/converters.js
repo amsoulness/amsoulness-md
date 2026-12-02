@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const { Module, UserError } = require("../main");
 const fs = require("fs");
 const ffmpeg = require("fluent-ffmpeg");
@@ -8,7 +13,6 @@ const {
   attp,
   gtts,
   gis,
-  aiTTS,
   getBuffer,
   withTempFile,
 } = require("./utils");
@@ -19,6 +23,7 @@ const { getFullMessage } = require("../core/store");
 const { ReplyMessage } = require("../core/constructors");
 const { helpPrefix } = require("../core/plugins/registry");
 const { fetchPublic } = require("./utils/upload");
+const tts = require("./utils/tts");
 const {
   withDownload,
   videoSticker,
@@ -27,6 +32,9 @@ const {
 } = require("./utils/mediaProcessors");
 
 const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
+
+const isJpegOrPng = (buf) =>
+  ["ffd8ff", "89504e"].includes(buf.subarray(0, 3).toString("hex"));
 
 const getFileType = async (buffer) => {
   try {
@@ -51,7 +59,6 @@ const Lang = getString("converters");
 const unlinkAll = (files) =>
   Promise.all(files.map((f) => fs.promises.unlink(f).catch(() => {})));
 
-// pack is the bot and author the sender, unless the owner forces STICKER_DATA on every sticker
 const stickerExif = (message) => {
   const [pack, author, emoji] = String(config.STICKER_DATA || "").split(";");
   const forced = config.FORCE_STICKER_DATA;
@@ -95,31 +102,18 @@ Module(
     let count = clampInt(splitInput[1], 1, 10, 5);
     await message.send(Lang.SEARCHING_FOR_IMAGES.format(count));
 
-    const buffer = Math.ceil(count * 0.5);
-    let results = await gis(splitInput[0], count + buffer);
+    const results = await gis(splitInput[0], count * 3);
     if (results.length < 1) return await message.send(Lang.NO_RESULTS_FOUND);
 
-    let successCount = 0;
-    let i = 0;
     const imagesToSend = [];
-
-    while (successCount < count && i < results.length) {
+    for (let i = 0; i < results.length && imagesToSend.length < count; i++) {
       try {
         const imageBuffer = await getBuffer(results[i]);
+        if (!isJpegOrPng(imageBuffer)) throw new Error("not a jpeg/png");
         imagesToSend.push({ image: imageBuffer });
-        successCount++;
       } catch (e) {
         console.log(`Failed to buffer image ${i + 1}:`, e.message);
-        if (i === results.length - 1 && successCount < count) {
-          let moreResults = await gis(splitInput[0], buffer, {
-            page: Math.floor(i / 10) + 1,
-          });
-          if (moreResults.length > 0) {
-            results = results.concat(moreResults);
-          }
-        }
       }
-      i++;
     }
 
     if (imagesToSend.length === 0) {
@@ -143,9 +137,9 @@ Module(
       }
     }
 
-    if (successCount < count) {
+    if (imagesToSend.length < count) {
       await message.send(
-        Lang.ONLY_ABLE_TO_DOWNLOAD_IMAGES.format(successCount, count)
+        Lang.ONLY_ABLE_TO_DOWNLOAD_IMAGES.format(imagesToSend.length, count)
       );
     }
   }
@@ -293,8 +287,12 @@ Module(
   }
 );
 
-// changes pitch and speed together: asetrate below 44100 slows down, above speeds up
-async function changeRate(message, rate, { label, progress }) {
+async function changeRate(message, rate, {
+  label,
+  progress,
+  keepVideo = false,
+  audioFilters = [`asetrate=44100*${rate}`],
+}) {
   const reply = message.reply_message;
   if (!reply || (!reply.audio && !reply.video && !reply.album))
     return await message.sendReply(Lang.MP3_NEED_REPLY);
@@ -302,7 +300,7 @@ async function changeRate(message, rate, { label, progress }) {
   const convert = (file) =>
     withTempFile("rate.mp3", async (out) => {
       await runFfmpeg(
-        ffmpeg(file).outputOptions(["-y", "-af", `asetrate=44100*${rate}`]),
+        ffmpeg(file).audioFilters(audioFilters),
         out
       );
       return fs.readFileSync(out);
@@ -341,6 +339,8 @@ async function changeRate(message, rate, { label, progress }) {
       Lang.ALERT_DURATION_MORE_THAN_2
     );
   await withDownload(reply, async (savedFile) => {
+    if (keepVideo && reply.video) return await sendRateVideo(message, savedFile, rate, label);
+
     let audio;
     try {
       audio = await convert(savedFile);
@@ -349,6 +349,33 @@ async function changeRate(message, rate, { label, progress }) {
       return await message.sendReply(Lang.FAILED_TO_PROCESS_THIS_FILE);
     }
     await message.sendMessage(audio, "audio", { quoted: message.quoted });
+  });
+}
+
+async function sendRateVideo(message, file, rate, label) {
+  return withTempFile("rate.mp4", async (out) => {
+    try {
+      await runFfmpeg(
+        ffmpeg(file)
+          .videoFilters(`setpts=PTS/${rate}`, "pad=ceil(iw/2)*2:ceil(ih/2)*2")
+          .audioFilters(`atempo=${rate}`)
+          .videoCodec("libx264")
+          .audioCodec("aac")
+          .outputOptions([
+            "-map 0:v:0",
+            "-map 0:a:0?",
+            "-fps_mode:v vfr",
+            "-enc_time_base:v 1:90000",
+            "-pix_fmt yuv420p",
+            "-movflags +faststart",
+          ]),
+        out
+      );
+    } catch (err) {
+      console.error(`${label} failed:`, err.message);
+      return await message.sendReply(Lang.FAILED_TO_PROCESS_THIS_FILE);
+    }
+    return await message.sendMessage({ url: out }, "video", { quoted: message.quoted });
   });
 }
 
@@ -392,14 +419,32 @@ Module(
     await changeRate(message, 0.9, { label: Lang.SLOW, progress: Lang.SLOWING });
   }
 );
+const DEFAULT_SPED_RATE = 1.2;
+const MIN_SPED_RATE = 0.5;
+const MAX_SPED_RATE = 2;
+
 Module(
   {
-    pattern: "sped ?(.*)",
+    pattern: "(?:sped|speed|fast)(?!\\S)(.*)",
     use: "edit",
     desc: Lang.SPEEDS_UP_MUSIC_INCREASES_PITCH,
+    usage: ".sped [0.5–2] | .speed 1.5x | .fast 2",
   },
   async (message, match) => {
-    await changeRate(message, 1.2, { label: Lang.SPED, progress: Lang.SPEEDING });
+    const input = match[1].trim();
+    const multiplier = input.match(/^(\d+(?:[.,]\d+)?|[.,]\d+)[x×]?$/i);
+    const rate = input ? Number(multiplier?.[1].replace(",", ".")) : DEFAULT_SPED_RATE;
+    if (!Number.isFinite(rate) || rate < MIN_SPED_RATE || rate > MAX_SPED_RATE) {
+      return await message.sendReply(
+        Lang.BAD_SPED_RATE.format(MIN_SPED_RATE, MAX_SPED_RATE).replaceAll("{p}", helpPrefix())
+      );
+    }
+    await changeRate(message, rate, {
+      label: Lang.SPED,
+      progress: Lang.SPEEDING,
+      keepVideo: true,
+      audioFilters: ["aresample=44100", `asetrate=44100*${rate}`, "aresample=44100"],
+    });
   }
 );
 Module(
@@ -485,6 +530,25 @@ Module(
     );
   }
 );
+const ttsText = (text) => text.replaceAll("{p}", helpPrefix());
+
+async function sendTtsVoices(message, wanted) {
+  let voices;
+  try {
+    voices = await require("../core/private").listVoices();
+  } catch {
+    return await message.sendReply(Lang.TTS_VOICES_FAILED);
+  }
+  const locale = tts.displayLocale(config.LANGUAGE);
+  if (!wanted) {
+    return await message.sendReply(ttsText(Lang.TTS_VOICES).format(tts.languageList(voices, locale)));
+  }
+  const code = tts.findLanguage(voices, wanted, locale);
+  const list = code && tts.voiceList(voices, code, locale);
+  if (!list) return await message.sendReply(ttsText(Lang.TTS_VOICES_NONE).format(wanted));
+  return await message.sendReply(ttsText(Lang.TTS_VOICES_LIST).format(list.title, list.body, list.example));
+}
+
 Module(
   {
     pattern: "tts ?(.*)",
@@ -492,60 +556,35 @@ Module(
     use: "utility",
   },
   async (message, match) => {
-    var query = match[1] || message.reply_message.text;
-    if (!query) return await message.sendReply(Lang.TTS_NEED_REPLY);
-    var lng = "en";
-    if (/[ഀ-ൿ]+/.test(query)) lng = "ml";
-    let LANG = lng,
-      ttsMessage = query,
-      SPEED = 1.0,
-      VOICE = "nova";
-    const langMatch = query.match("\\{([a-z]{2})\\}");
-    if (langMatch) {
-      LANG = langMatch[1];
-      ttsMessage = ttsMessage.replace(langMatch[0], "");
+    const input = (match[1] || "").trim();
+    const replied = message.reply_message?.text;
+    const [first = "", ...rest] = input.split(/\s+/);
+    if (/^\{?voices\}?$/i.test(first) && rest.length <= 1) {
+      return await sendTtsVoices(message, (rest[0] || "").replace(/[{}]/g, ""));
     }
-    const speedMatch = query.match("\\{([0-9]+\\.[0-9]+)\\}");
-    if (speedMatch) {
-      SPEED = parseFloat(speedMatch[1]);
-      ttsMessage = ttsMessage.replace(speedMatch[0], "");
+    if (/^help$/i.test(input) || (!input && !replied)) {
+      return await message.sendReply(ttsText(Lang.TTS_HELP));
     }
-    const voiceMatch = query.match(
-      "\\{(nova|alloy|ash|coral|echo|fable|onyx|sage|shimmer)\\}"
-    );
-    if (voiceMatch) {
-      VOICE = voiceMatch[1];
-      ttsMessage = ttsMessage.replace(voiceMatch[0], "");
+    const priv = require("../core/private");
+    const voices = input.includes("{") ? await priv.listVoices().catch(() => []) : [];
+    const options = tts.parseTags(input, voices, tts.displayLocale(config.LANGUAGE));
+    if (options.unknown) {
+      return await message.sendReply(ttsText(Lang.TTS_VOICES_NONE).format(options.unknown));
     }
-    let audio;
+    const text = options.text || replied;
+    if (!text) return await message.sendReply(ttsText(Lang.TTS_HELP));
 
-    if (LANG === "ml") {
+    let audio;
+    try {
+      audio = await priv.tts(text, options);
+    } catch (e) {
+      if (e.badInput) return await message.sendReply(Lang.TTS_CANT_READ);
+      console.error("TTS failed, falling back to gtts:", e.message);
       try {
-        audio = await gtts(ttsMessage.trim(), LANG);
+        const lang = options.lang?.split("-")[0] || (/[ഀ-ൿ]/.test(text) ? "ml" : "en");
+        audio = await gtts(text, lang);
       } catch {
         return await message.sendReply("_" + Lang.TTS_ERROR + "_");
-      }
-    } else {
-      try {
-        const ttsResult = await aiTTS(
-          ttsMessage.trim(),
-          VOICE,
-          SPEED.toFixed(2)
-        );
-        if (ttsResult && ttsResult.url) {
-          audio = { url: ttsResult.url };
-        } else {
-          throw new Error(
-            ttsResult && ttsResult.error ? ttsResult.error : Lang.AI_TTS_FAILED
-          );
-        }
-      } catch (e) {
-        console.error("AI TTS failed, falling back to gtts:", e);
-        try {
-          audio = await gtts(ttsMessage.trim(), LANG);
-        } catch {
-          return await message.sendReply("_" + Lang.TTS_ERROR + "_");
-        }
       }
     }
 

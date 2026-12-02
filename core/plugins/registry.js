@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const path = require("path");
 const config = require("../../config");
 
@@ -117,6 +122,8 @@ function Module(info, func) {
   hidden("source", currentSource);
   if (typeof info.name === "string" && info.name.trim()) hidden("name", info.name.trim());
   if (info.bypassQueue) hidden("bypassQueue", true);
+  if (info.status) hidden("status", true);
+  if (info.adminOnly) hidden("adminOnly", true);
   if (commandInfo.pattern !== undefined) {
     hidden("rawPattern", info.pattern);
     hidden("useHandler", info.handler ?? true);

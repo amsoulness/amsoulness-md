@@ -1,5 +1,8 @@
-// per-chat FIFO with a global cap. timed-out jobs release their slot but keep running.
-// jobs run in the session context they were queued from.
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const context = require("../context");
 
 function createQueue({ limit = () => 8, timeout = () => 300000, onTimeout } = {}) {

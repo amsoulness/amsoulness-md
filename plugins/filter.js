@@ -1,7 +1,12 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const { Module } = require("../main");
 
 const config = require("../config");
-
+const { adminAccessFor } = require("../core/identity");
 const { isAdmin, filter } = require("./utils");
 
 
@@ -51,9 +56,7 @@ async function mayManage(message) {
   return Boolean(
 
     message.isGroup &&
-
-      config.ADMIN_ACCESS &&
-
+      adminAccessFor(message.jid) &&
       (await isAdmin(message, message.sender))
 
   );
@@ -387,9 +390,6 @@ async function toggleFilter(message, input) {
 
 
   try {
-
-    // flips the stored state, including re-enabling a disabled filter
-
     const toggled = await filter.toggle(trigger, message.jid, scope);
 
 
@@ -487,7 +487,7 @@ Module(
   {
 
     pattern: "filter(s|help)?(?:\\s+(.*))?$",
-
+    adminOnly: true,
     fromMe: false,
 
     desc: Lang.DESC,
@@ -551,7 +551,7 @@ Module(
   {
 
     pattern: "delfilter ?(.*)",
-
+    adminOnly: true,
     fromMe: false,
 
     desc: Lang.DEL_DESC,
@@ -579,7 +579,7 @@ Module(
   {
 
     pattern: "testfilter ?(.*)",
-
+    adminOnly: true,
     fromMe: false,
 
     desc: Lang.TEST_DESC,

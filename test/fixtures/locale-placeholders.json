@@ -1746,7 +1746,7 @@
     ],
     "ANTIWORD_MENU_OF_ANTIWORD_IS": [
       2,
-      3
+      4
     ],
     "ACTION_USER_KICKED_FOR_EXCEEDING": [
       3,
@@ -1773,7 +1773,7 @@
       0
     ],
     "WORD_NOT_ALLOWED": [
-      1,
+      0,
       0
     ],
     "ANTILINK_ENABLED_MODE_TYPE_USE": [

@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const { sequelize } = require("../index");
 const { scoped, accountColumn: accountId, accountOptions } = require("../scoped");
 const { cachedList } = require("../cache");
@@ -5,7 +10,6 @@ const events = require("../../events");
 const context = require("../../context");
 const { DataTypes, Op } = require("sequelize");
 
-// tells the scheduler this session's cron jobs are out of date, so no restart is needed
 function changed(kind) {
   events.emit("schedule:changed", { kind, accountId: context.accountId() });
 }

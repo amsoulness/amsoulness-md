@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const { getString } = require("./utils/lang");
 
 const Lang = getString("group");
@@ -15,7 +20,7 @@ const {
   groupAdminGuard,
 
   accountKey,
-
+  kickMember,
 } = require("./utils");
 
 const config = require("../config");
@@ -25,9 +30,7 @@ const { Module } = require("../main");
 const { getFullMessage, fetchRecentChats } = require("../core/store");
 
 const { helpPrefix } = require("../core/plugins/registry");
-
-const { isOwner, isBot } = require("../core/identity");
-
+const { isOwner, isBot, adminAccessFor } = require("../core/identity");
 const context = require("../core/context");
 
 
@@ -91,19 +94,8 @@ function startKick(message, userIds, subject) {
         await wait(1000);
 
         if (run.stop) break;
-
-        try {
-
-          await client.groupParticipantsUpdate(jid, [id], "remove");
-
-          removed++;
-
-        } catch (error) {
-
-          console.error(`Failed to remove ${id} from ${subject}:`, error.message);
-
-        }
-
+        if (await kickMember(client, jid, id)) removed++;
+        else console.error(`Failed to remove ${id} from ${subject}`);
       }
 
     } finally {
@@ -239,7 +231,7 @@ Module(
   {
 
     pattern: "kick ?(.*)",
-
+    adminOnly: true,
     fromMe: false,
 
     desc: Lang.KICK_DESC,
@@ -339,7 +331,8 @@ Module(
     if (isBot(user, message.client) || isOwner(user, message.client))
 
       return await message.sendReply(Lang.I_WONT_REMOVE_THE_BOT);
-
+    if (!(await kickMember(message.client, message.jid, user)))
+      return await message.sendReply(Lang.KICK_FAILED);
     await message.client.sendMessage(message.jid, {
 
       text: mentionjid(user) + Lang.KICKED,
@@ -347,9 +340,6 @@ Module(
       mentions: [user],
 
     });
-
-    await message.client.groupParticipantsUpdate(message.jid, [user], "remove");
-
   }
 
 );
@@ -429,7 +419,7 @@ Module(
   {
 
     pattern: "promote ?(.*)",
-
+    adminOnly: true,
     fromMe: false,
 
     use: "group",
@@ -447,7 +437,13 @@ Module(
     const user = message.mention?.[0] || message.reply_message?.jid;
 
     if (!user) return await message.sendReply(Lang.NEED_USER);
-
+    const [result] = await message.client.groupParticipantsUpdate(
+      message.jid,
+      [user],
+      "promote"
+    );
+    if (result?.status !== "200")
+      return await message.sendReply(Lang.PROMOTE_FAILED);
     await message.client.sendMessage(message.jid, {
 
       text: mentionjid(user) + Lang.PROMOTED,
@@ -455,9 +451,6 @@ Module(
       mentions: [user],
 
     });
-
-    await message.client.groupParticipantsUpdate(message.jid, [user], "promote");
-
   }
 
 );
@@ -467,7 +460,7 @@ Module(
   {
 
     pattern: "requests ?(.*)",
-
+    adminOnly: true,
     fromMe: false,
 
     use: "group",
@@ -795,7 +788,7 @@ Module(
   {
 
     pattern: "demote ?(.*)",
-
+    adminOnly: true,
     fromMe: false,
 
     use: "group",
@@ -813,7 +806,13 @@ Module(
     const user = message.mention?.[0] || message.reply_message?.jid;
 
     if (!user) return await message.sendReply(Lang.NEED_USER);
-
+    const [result] = await message.client.groupParticipantsUpdate(
+      message.jid,
+      [user],
+      "demote"
+    );
+    if (result?.status !== "200")
+      return await message.sendReply(Lang.DEMOTE_FAILED);
     await message.client.sendMessage(message.jid, {
 
       text: mentionjid(user) + Lang.DEMOTED,
@@ -821,9 +820,6 @@ Module(
       mentions: [user],
 
     });
-
-    await message.client.groupParticipantsUpdate(message.jid, [user], "demote");
-
   }
 
 );
@@ -833,7 +829,7 @@ Module(
   {
 
     pattern: "mute ?(.*)",
-
+    adminOnly: true,
     use: "group",
 
     fromMe: false,
@@ -925,7 +921,7 @@ Module(
   {
 
     pattern: "unmute",
-
+    adminOnly: true,
     use: "group",
 
     fromMe: false,
@@ -971,9 +967,7 @@ Module(
     if (message.isGroup) {
 
       let adminAccesValidated =
-
-        config.ADMIN_ACCESS && message.isGroup
-
+        adminAccessFor(message.jid) && message.isGroup
           ? await isAdmin(message, message.sender)
 
           : false;
@@ -1003,7 +997,7 @@ Module(
   {
 
     pattern: "invite",
-
+    adminOnly: true,
     fromMe: false,
 
     use: "group",
@@ -1045,7 +1039,7 @@ Module(
   {
 
     pattern: "revoke",
-
+    adminOnly: true,
     fromMe: false,
 
     use: "group",
@@ -1073,7 +1067,7 @@ Module(
   {
 
     pattern: "glock ?(.*)",
-
+    adminOnly: true,
     fromMe: false,
 
     use: "group",
@@ -1099,7 +1093,7 @@ Module(
   {
 
     pattern: "gunlock ?(.*)",
-
+    adminOnly: true,
     fromMe: false,
 
     use: "group",
@@ -1125,7 +1119,7 @@ Module(
   {
 
     pattern: "gname ?(.*)",
-
+    adminOnly: true,
     fromMe: false,
 
     use: "group",
@@ -1167,7 +1161,7 @@ Module(
   {
 
     pattern: "gdesc ?(.*)",
-
+    adminOnly: true,
     fromMe: false,
 
     use: "group",
@@ -1219,9 +1213,7 @@ async function mayReadGroups(message, jids) {
   const adminAccess =
 
     message.isGroup &&
-
-    config.ADMIN_ACCESS &&
-
+    adminAccessFor(message.jid) &&
     (await isAdmin(message, message.sender));
 
   if (!adminAccess) return false;
@@ -1245,7 +1237,7 @@ Module(
   {
 
     pattern: "common ?(.*)",
-
+    adminOnly: true,
     fromMe: false,
 
     use: "group",
@@ -1279,13 +1271,9 @@ Module(
       const g1 = await message.client.groupMetadata(other);
 
       const g2 = await message.client.groupMetadata(message.jid);
-
-      const common = g1.participants.filter(
-
+      const common = g2.participants.filter(
         (member) =>
-
-          g2.participants.some(({ id }) => id === member.id) &&
-
+          g1.participants.some(({ id }) => id === member.id) &&
           !isProtected(member, message.client)
 
       );
@@ -1413,7 +1401,7 @@ Module(
   {
 
     pattern: "tag(all|admin)? ?(.*)?",
-
+    adminOnly: true,
     fromMe: false,
 
     desc: Lang.TAGALL_DESC,
@@ -1435,13 +1423,10 @@ Module(
       message.jid = groupJidMatch[1];
 
     } else if (!message.isGroup) {
-
-      return await message.sendReply(Lang.GROUP_COMMAND);
-
+      if (message.fromOwner) await message.sendReply(Lang.GROUP_COMMAND);
+      return;
     }
-
-    const adminAccessValidated = config.ADMIN_ACCESS
-
+    const adminAccessValidated = adminAccessFor(message.jid)
       ? await isAdmin(message, message.sender)
 
       : false;
@@ -1467,9 +1452,7 @@ Module(
     }
 
     const isTagAdmin = match[1]?.includes("admin");
-
-    const isTagAll = match[1]?.includes("all");
-
+    const isTagAll = match[1]?.includes("all") || (!!groupJidMatch && !match[2].replace(groupJidMatch[1], "").trim());
     const isReply = !!message.reply_message;
 
     const customText = match[2]?.trim();
@@ -1711,9 +1694,7 @@ Module(
           chatIndex - msgIndex * chunkSize < chunkSize
 
         ) {
-
-          const jid = groups[chatIndex - msgIndex * chunkSize];
-
+          const jid = groups[chatIndex];
           if (!jid) break;
 
           const count = chatIndex + 1;
@@ -1775,17 +1756,14 @@ Module(
         return await message.sendReply(Lang.NO_RECENT_CHATS_FOUND);
 
       }
-
-      let allGroups = {};
-
-      try {
-
-        allGroups = await message.client.groupFetchAllParticipating();
-
-      } catch (error) {
-
-        console.error("Error fetching group data:", error);
-
+      const unnamed = recentChats.filter((c) => c.type === "group" && !c.name);
+      if (unnamed.length) {
+        try {
+          const allGroups = await message.client.groupFetchAllParticipating();
+          for (const chat of unnamed) chat.name = allGroups[chat.jid]?.subject;
+        } catch (error) {
+          console.error("Error fetching group data:", error);
+        }
       }
 
       let _msg = Lang.RECENT_CHAT_JIDS_SHOWING_MOST.format(recentChats.length);
@@ -1797,17 +1775,7 @@ Module(
         const count = i + 1;
 
         const chatType = chat.type === "group" ? Lang.GROUP : Lang.PRIVATE;
-
-        let chatName = chat.name || Lang.UNKNOWN_NAME;
-
-        if (chat.type === "group" && allGroups[chat.jid]) {
-
-          chatName =
-
-            allGroups[chat.jid].subject || chat.name || Lang.UNKNOWN_GROUP;
-
-        }
-
+        const chatName = chat.name || Lang.UNKNOWN_NAME;
         const lastMessageTime = new Date(chat.lastMessageTime).toLocaleString();
 
         _msg += Lang.CHAT_LINE.format(count, chatType, chatName);
@@ -1833,17 +1801,7 @@ Module(
           const count = i + 1;
 
           const chatType = chat.type === "group" ? Lang.GROUP : Lang.PRIVATE;
-
-          let chatName = chat.name || Lang.UNKNOWN_NAME;
-
-          if (chat.type === "group" && allGroups[chat.jid]) {
-
-            chatName =
-
-              allGroups[chat.jid].subject || chat.name || Lang.UNKNOWN_GROUP;
-
-          }
-
+          const chatName = chat.name || Lang.UNKNOWN_NAME;
           const lastMessageTime = new Date(
 
             chat.lastMessageTime
@@ -1959,7 +1917,7 @@ Module(
   {
 
     pattern: "gpp ?(.*)",
-
+    adminOnly: true,
     fromMe: false,
 
     use: "owner",
@@ -2011,7 +1969,7 @@ Module(
   {
 
     pattern: "gstatus ?(.*)",
-
+    adminOnly: true,
     fromMe: false,
 
     use: "group",
@@ -2037,21 +1995,18 @@ Module(
 
 
     if (!message.isGroup && !hasTargetJid) {
-
-      return await message.sendReply(
-
-        Lang.IN_DM_USE_GSTATUS_GROUP.replaceAll("{p}", helpPrefix())
-
-      );
-
+      if (message.fromOwner) {
+        await message.sendReply(
+          Lang.IN_DM_USE_GSTATUS_GROUP.replaceAll("{p}", helpPrefix())
+        );
+      }
+      return;
     }
 
-
+    if (hasTargetJid && !message.fromOwner) return;
 
     let adminAccesValidated = false;
-
-    if (message.isGroup && config.ADMIN_ACCESS) {
-
+    if (message.isGroup && adminAccessFor(message.jid)) {
       adminAccesValidated = await isAdmin(message, message.sender);
 
     }
@@ -2059,14 +2014,6 @@ Module(
 
 
     if (!(message.fromOwner || adminAccesValidated)) return;
-
-
-
-    // var admin = await isAdmin(message);
-
-    // if (!admin) return await message.sendReply(Lang.NOT_ADMIN);
-
-
 
     if (typeof message.sendGroupStatus !== "function") {
 
@@ -2151,9 +2098,7 @@ Module(
             : {}),
 
         });
-
-        return await message.react("✅");
-
+        return;
       }
 
 
@@ -2173,9 +2118,7 @@ Module(
             : {}),
 
         });
-
-        return await message.react("✅");
-
+        return;
       }
 
 
@@ -2183,17 +2126,8 @@ Module(
       if (quoted?.audio) {
 
         const buffer = await quoted.download("buffer");
-
-        await sendGroupStatusToTarget({
-
-          audio: buffer,
-
-          mimetype: quoted.mimetype || "audio/mp4",
-
-        });
-
-        return await message.react("✅");
-
+        await sendGroupStatusToTarget({ audio: buffer });
+        return;
       }
 
 
@@ -2215,9 +2149,7 @@ Module(
         }
 
         await sendGroupStatusToTarget({ text: finalText });
-
-        return await message.react("✅");
-
+        return;
       }
 
 
@@ -2225,9 +2157,7 @@ Module(
       if (text) {
 
         await sendGroupStatusToTarget({ text });
-
-        return await message.react("✅");
-
+        return;
       }
 
 

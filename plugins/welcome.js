@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const { Module } = require("../main");
 
 const { welcome, goodbye, groupAdminGuard } = require("./utils");
@@ -11,6 +16,7 @@ const {
 } = require("./utils/welcome-parser");
 
 const { helpPrefix } = require("../core/plugins/registry");
+const { getGroupName } = require("../core/store");
 
 
 
@@ -41,31 +47,15 @@ async function describeGroups(message, rows, title) {
     const data = rows[i];
 
     const status = data.enabled ? Lang.STATUS_ENABLED : Lang.STATUS_DISABLED;
-
-    try {
-
-      const groupMeta = await message.client.groupMetadata(data.jid);
-
-      const groupName = groupMeta.subject || Lang.UNKNOWN_GROUP;
-
-      text += Lang.STATUS_ITEM.format(
-
-        i + 1,
-
-        groupName,
-
-        status,
-
-        data.message.substring(0, 50) + (data.message.length > 50 ? "..." : "")
-
-      );
-
-    } catch {
-
-      text += Lang.STATUS_ITEM_UNKNOWN.format(i + 1, status);
-
-    }
-
+    const groupName = await getGroupName(message.client, data.jid);
+    text += groupName
+      ? Lang.STATUS_ITEM.format(
+          i + 1,
+          groupName,
+          status,
+          data.message.substring(0, 50) + (data.message.length > 50 ? "..." : "")
+        )
+      : Lang.STATUS_ITEM_UNKNOWN.format(i + 1, status);
   }
 
   return text;
@@ -127,9 +117,6 @@ async function showHelp(message) {
 
 
 function greetingCommand(name, store) {
-
-  // each word gets its own strings so translations can inflect them
-
   const L = (key) => Lang[`${key}_${name.toUpperCase()}`];
 
 
@@ -139,7 +126,7 @@ function greetingCommand(name, store) {
     {
 
       pattern: `${name} ?(.*)`,
-
+      adminOnly: true,
       fromMe: false,
 
       desc: L("DESC").format(PLACEHOLDERS),
@@ -261,7 +248,7 @@ function greetingCommand(name, store) {
     {
 
       pattern: `test${name} ?(.*)`,
-
+      adminOnly: true,
       fromMe: false,
 
       desc: L("TEST_DESC"),

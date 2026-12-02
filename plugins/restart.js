@@ -1,5 +1,11 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const { Module } = require("../main");
 const lifecycle = require("../core/lifecycle");
+const { hostOnly } = require("./utils/guards");
 const { getString } = require("./utils/lang");
 const Lang = getString("restart");
 
@@ -11,6 +17,7 @@ Module(
     excludeFromCommands: true,
   },
   async (m) => {
+    if (!(await hostOnly(m))) return;
     await m.sendReply(Lang.RELOADING);
     await lifecycle.restart("reload command");
   }
@@ -24,6 +31,7 @@ Module(
     excludeFromCommands: true,
   },
   async (m) => {
+    if (!(await hostOnly(m))) return;
     await m.sendReply(Lang.RELOADING);
     await lifecycle.restart("reboot command");
   }
@@ -38,6 +46,7 @@ Module(
     use: "system",
   },
   async (m) => {
+    if (!(await hostOnly(m))) return;
     await m.sendReply(Lang.RESTARTING);
     await lifecycle.restart("restart command");
   }
@@ -52,10 +61,10 @@ Module(
     use: "system",
   },
   async (m, match) => {
+    if (!(await hostOnly(m))) return;
     const { getLogs } = require("../core/logbuffer");
     const lines = Math.min(Math.max(parseInt(match[1]) || 300, 10), 5000);
     const sent = [];
-    // error log is the one that matters, so it goes first
     for (const [kind, label] of [
       ["err", "error"],
       ["out", "out"],

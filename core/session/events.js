@@ -1,9 +1,16 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const config = require("../../config");
 const { logger } = config;
 const { groupUpdate, handler } = require("../handler");
 const { handleCall } = require("./features/calls");
+const { wireVoicemail } = require("./features/voicemail");
+const { callsFor } = require("../calls/manager");
 const { ANTI_DELETE_MODES } = require("./features/antidelete");
-const { readEncryptedEdit } = require("./features/message-edit");
+const { readEncryptedEdit, rememberEditSecret, trackOwnEdits, isOwnEdit } = require("./features/message-edit");
 const { bridgeStatusStanzas, logGroupFrames } = require("./features/status-stanza");
 const { debugOn } = require("../helpers");
 const { trackOwnChannelPosts, markOwnChannelPost, patchChannelSend } = require("./features/channels");
@@ -14,6 +21,7 @@ function wireEvents(bot) {
   logGroupFrames(bot.sock);
   trackOwnChannelPosts(bot.sock);
   patchChannelSend(bot.sock);
+  trackOwnEdits(bot);
   bot._on("creds.update", async (newCreds) => {
     try {
       logger.info(
@@ -35,6 +43,8 @@ function wireEvents(bot) {
   );
 
   bot._on("call", (callUpdate) => handleCall(bot, callUpdate));
+  callsFor(bot).attach(bot.sock);
+  wireVoicemail(bot);
 
   bot._on("group-participants.update", async (update) => {
     try {
@@ -55,14 +65,14 @@ function wireEvents(bot) {
 
   bot._on("messages.upsert", async (upsert) => {
     for (const message of upsert.messages) {
-      markOwnChannelPost(message);
+      markOwnChannelPost(message, bot.sock);
       forgetRevoked(bot, message);
+      rememberEditSecret(bot, message);
       if (message.key && message.key.id && message.key.remoteJid) {
         const cacheKey = `${message.key.remoteJid}_${message.key.id}`;
         bot.messageCache.set(cacheKey, message);
       }
     }
-    // DEBUG: log statuses before anything drops them; undecryptable ones never reach [msg]
     if (debugOn()) {
       for (const m of upsert.messages) {
         if (m.key?.remoteJid?.endsWith("@newsletter")) {
@@ -109,6 +119,7 @@ function wireEvents(bot) {
 
       try {
         if (update.update?.message?.editedMessage) {
+          if (isOwnEdit(bot, update.key.id)) continue;
           const newMessageObject = {
             key: update.key,
             message: update.update.message.editedMessage.message,

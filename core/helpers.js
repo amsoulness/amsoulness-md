@@ -1,10 +1,14 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
 const { Readable } = require("stream");
 const ffmpeg = require("fluent-ffmpeg");
 
-// process-wide ffmpeg guard: caps concurrent encodes and adds a kill timeout
 const FFMPEG_CONCURRENCY = Math.max(1, parseInt(process.env.FFMPEG_CONCURRENCY || "2", 10) || 2);
 const FFMPEG_TIMEOUT_S = Math.max(30, parseInt(process.env.FFMPEG_TIMEOUT || "600", 10) || 600);
 (function limitFfmpeg() {
@@ -130,6 +134,8 @@ function startTempSweeper() {
 }
 
 async function loadBaileys() {
+  // must run before the first import
+  require("./baileys-patch").patchBaileys();
   try {
     const baileys = await import("baileys");
     require("./session/features/proto-ext").install(baileys.proto);

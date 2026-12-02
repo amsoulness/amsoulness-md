@@ -1,8 +1,14 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const { Module } = require("../main");
 const platform = require("../core/platform");
 const lifecycle = require("../core/lifecycle");
 const { updater } = require("../core/services/updater");
 const { helpPrefix } = require("../core/plugins/registry");
+const { hostOnly } = require("./utils/guards");
 const { getString } = require("./utils/lang");
 const Lang = getString("update");
 
@@ -14,6 +20,7 @@ Module(
     use: "owner",
   },
   async (message, match) => {
+    if (!(await hostOnly(message))) return;
     if (process.env.KOYEB_SERVICE_ID || process.env.HEROKU_APP_NAME) {
       if (message.fromMe !== true) return message.sendReply('Only the connected account can request a host rebuild.');
       const action = String(match[1] || '').trim().toLowerCase();
@@ -31,7 +38,6 @@ Module(
       );
     }
 
-    // "start force" and "beta force" overwrite local changes outside plugins/
     const words = (match[1] ? match[1].toLowerCase() : "").split(/\s+/).filter(Boolean);
     const command = words[0] || "";
     const force = words.includes("force");
@@ -93,7 +99,11 @@ Module(
         await edit(beta ? Lang.STARTING_BETA : Lang.STARTING);
 
         if (process.env.RENDER_SERVICE_ID && updater.deps.config.RENDER_API_KEY) {
-          await updater.deployOnRender();
+          try {
+            await updater.deployOnRender();
+          } catch (error) {
+            return await edit(Lang.RENDER_FAILED.format(error.message));
+          }
           return await edit(
             beta ? Lang.RENDER_BETA : Lang.RENDER
           );

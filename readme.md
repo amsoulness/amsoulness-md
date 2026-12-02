@@ -287,3 +287,9 @@ Normal message helpers receive the shared presentation. Plugin authors can send 
 This software uses unofficial WhatsApp Web methods and may result in account restrictions or bans. It is not affiliated with or endorsed by WhatsApp. Use only accounts and groups you are authorized to manage.
 
 The [LICENSE](LICENSE) is unchanged. The retained [NOTICE](NOTICE) contains copyright and attribution terms. Amsoulness modifications are documented above.
+
+### Upstream maintenance · 9.3.1
+
+Reviewed upstream functionality through 7.5.8, including session persistence fixes, group-specific admin access, command fixes, French translations and calling tools. Amsoulness menus, message styling, live progress, private workspace and deployment services are retained. Source copyright headers are preserved.
+
+GitHub checks for compatible updates every six hours and tests before publishing. Overlapping custom changes stop for review rather than being overwritten. A separate Codex automation can review conflicts every six hours while the desktop app is running and this computer is awake and online. Repository updates and deployment of your running bot are separate: Render updates require AUTO_UPDATE=true and a valid Render key.

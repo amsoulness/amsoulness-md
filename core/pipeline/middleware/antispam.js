@@ -1,8 +1,8 @@
-// counts messages per user and chat; at the limit a PM sender is blocked, a group
-// member's messages in the window are deleted and they are kicked (admins only get a
-// notice). stragglers from the same burst are deleted without a second kick. a blocked
-// PM ends the message; group messages carry on. a failing check is logged and the
-// message carries on.
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const { antispam } = require("../../db/functions");
 const {
   trackSpamMessage,
@@ -11,9 +11,16 @@ const {
   clearSpamTracker,
 } = require("../../store");
 const { derived } = require("../../config/derived");
-const { ownerTarget } = require("../../identity");
+const { ownerTarget, isOwner, isSudo } = require("../../identity");
 const config = require("../../../config");
 const { inSpamScope } = require("./scope");
+
+function messageTimestampMs(raw) {
+  if (raw === undefined || raw === null) return null;
+  const n = typeof raw?.toNumber === "function" ? raw.toNumber() : Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return n > 1e12 ? n : n * 1000;
+}
 
 const antispamLimits = derived("ANTISPAM_COUNT", (raw) => {
   const [count, seconds] = String(raw || "5/60").split("/");
@@ -35,7 +42,6 @@ const COUNTED_TYPES = [
   "audioMessage",
 ];
 
-// "chat|user" -> expiry; set once a member is punished so the rest of the burst is just deleted
 const punished = new Map();
 
 async function deleteMessages(sock, jid, participant, ids) {
@@ -50,7 +56,17 @@ async function deleteMessages(sock, jid, participant, ids) {
 
 async function check(env) {
   const { msg, sock, jid, isPM, isGroup, type } = env;
+  if (
+    env.fromMe ||
+    isOwner(env.sender, sock) ||
+    [jid, msg.key.remoteJidAlt, msg.key.participant, msg.key.participantAlt].some((j) => isSudo(j))
+  ) {
+    return false;
+  }
   const { msgCount, msgTime } = antispamLimits();
+  // offline backlog replays old messages at once; skip anything older than the window
+  const msgTsMs = messageTimestampMs(msg.messageTimestamp);
+  if (msgTsMs !== null && Date.now() - msgTsMs > msgTime) return false;
   try {
     const antispamDb = await antispam.get();
     const antispamJids = antispamDb.map((data) => data.jid);
@@ -68,7 +84,7 @@ async function check(env) {
       punished.delete(punishKey);
     }
 
-    await trackSpamMessage(userJid, jid, msg.key.id);
+    await trackSpamMessage(userJid, jid, msg.key.id, msgTsMs ?? Date.now());
     const recentCount = await getRecentMessageCount(userJid, jid, msgTime);
     if (recentCount < msgCount) return false;
 
@@ -98,11 +114,17 @@ async function check(env) {
       const ids = await getRecentSpamIds(userJid, jid, msgTime);
       clearSpamTracker(userJid, jid);
       await deleteMessages(sock, jid, userJid, ids);
+      const result = await sock.groupParticipantsUpdate(jid, [userJid], "remove");
+      const removed = result?.[0]?.status === "200";
       await sock.sendMessage(
         jid,
-        { text: `_Spam detected! @${userJid?.split("@")[0]} kicked!_`, mentions: [userJid] },
+        {
+          text: removed
+            ? `_Spam detected! @${userJid?.split("@")[0]} kicked!_`
+            : `_Spam detected! Could not remove @${userJid?.split("@")[0]}._`,
+          mentions: [userJid],
+        },
       );
-      await sock.groupParticipantsUpdate(jid, [userJid], "remove");
     } else {
       await sock.sendMessage(
         jid,

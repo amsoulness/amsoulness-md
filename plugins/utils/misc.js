@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const fs = require("fs");
 const config = require("../../config");
 const { getTempPath, getTempSubdir } = require("../../core/helpers");
@@ -23,17 +28,25 @@ function isNumeric(n) {
   return !isNaN(parseFloat(n)) && isFinite(n);
 }
 
-async function isAdmin(message, user = null) {
-  if (!user) {
-    user = message.client.user?.lid?.split(":")[0] + "@lid";
-  }
+const userOf = (jid) => jid?.split("@")[0].split(":")[0];
 
+async function isAdmin(message, user = null) {
+  const own = message.client.user;
+  const wanted = (user ? [user] : [own?.lid, own?.id]).map(userOf).filter(Boolean);
   const metadata = await message.client.groupMetadata(message.jid);
-  const admins = metadata.participants
-    .filter((v) => v.admin !== null)
-    .map((x) => x.id);
-  const me = user.split("@")[0];
-  return admins.filter((s) => s.includes(me)).length > 0;
+  return metadata.participants.some(
+    (p) => p.admin !== null && [p.id, p.lid, p.phoneNumber].some((jid) => wanted.includes(userOf(jid)))
+  );
+}
+
+async function kickMember(client, jid, user) {
+  try {
+    const result = await client.groupParticipantsUpdate(jid, [user], "remove");
+    return result?.[0]?.status === "200";
+  } catch (error) {
+    console.error("Kick error:", error);
+    return false;
+  }
 }
 
 function mentionjid(jid) {
@@ -157,7 +170,22 @@ async function processOnwa(message, match) {
 
 const findMusic = (file) => priv.identifyMusic(file);
 const downloadGram = (url) => priv.instagram(url);
-const pinterestDl = (url) => priv.pinterestDl(url);
+async function pinterestDl(url) {
+  const res = await priv.pinterestDl(url);
+  const guess = String(res?.result).match(/^(.+\/videos\/\w+\/)720p\/(.+)\.mp4$/);
+  if (!guess) return res;
+  for (const candidate of [res.result, `${guess[1]}expMp4/${guess[2]}_720w.mp4`]) {
+    try {
+      const probe = await fetch(candidate, {
+        headers: { Range: "bytes=0-0" },
+        signal: AbortSignal.timeout(15000),
+      });
+      await probe.body?.cancel();
+      if (probe.ok) return { ...res, result: candidate };
+    } catch {}
+  }
+  return res;
+}
 const pinterestSearch = (query, limit) => priv.pinterestSearch(query, limit);
 const lyrics = (query) => priv.lyrics(query);
 const fb = (url) => priv.facebook(url);
@@ -218,6 +246,7 @@ module.exports = {
   parseUptime,
   isNumeric,
   isAdmin,
+  kickMember,
   mentionjid,
   getJson,
   bytesToSize,

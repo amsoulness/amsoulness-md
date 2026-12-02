@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const { loadBaileys } = require("../helpers");
 
 // filled in once baileys loads: read at call time, never at require time
@@ -13,7 +18,6 @@ const ready = loadBaileys()
     console.error("Failed to load baileys:", err.message);
   });
 
-// resolved once per process: WA_VERSION env ("2.3000.x") > latest published > baileys default
 let waVersionPromise = null;
 function resolveWaVersion() {
   if (!waVersionPromise) {
@@ -31,7 +35,7 @@ function resolveWaVersion() {
         ]);
         if (Array.isArray(latest?.version)) return latest.version;
       } catch (_) {}
-      return undefined; // let baileys use its bundled version
+      return undefined;
     })();
   }
   return waVersionPromise;

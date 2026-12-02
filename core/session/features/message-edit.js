@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const crypto = require("crypto");
 const { loadBaileys } = require("../../helpers");
 
@@ -23,6 +28,12 @@ function secretOf(message) {
   if (!raw) return null;
   const buf = typeof raw === "string" ? Buffer.from(raw, "base64") : Buffer.from(raw);
   return buf.length ? buf : null;
+}
+
+function rememberEditSecret(bot, msg) {
+  const id = msg?.key?.id;
+  const secret = id && secretOf(msg.message);
+  if (secret && !bot.editSecrets.has(id)) bot.editSecrets.set(id, secret);
 }
 
 function decryptEdit({ encPayload, encIv }, { origId, origSender, editor, secret }) {
@@ -57,9 +68,12 @@ async function readEncryptedEdit(bot, msg) {
   if (!isEdit) return null;
 
   const target = envelope.targetMessageKey;
-  const original = target?.id && bot.messageCache.get(`${msg.key.remoteJid}_${target.id}`)?.message;
-  const secret = original && secretOf(original);
-  if (!secret || !envelope.encPayload || !envelope.encIv) return { edited: null, reason: "original not available" };
+  const secret = target?.id && bot.editSecrets.get(target.id);
+  if (!secret) {
+    const seen = bot.messageCache.get(`${msg.key.remoteJid}_${target?.id}`);
+    return { edited: null, reason: seen ? "original has no secret" : "original not seen" };
+  }
+  if (!envelope.encPayload || !envelope.encIv) return { edited: null, reason: "empty edit" };
 
   for (const author of authorCandidates(msg.key, bot.sock)) {
     try {
@@ -82,4 +96,46 @@ async function readEncryptedEdit(bot, msg) {
   return { edited: null, reason: "could not decrypt" };
 }
 
-module.exports = { readEncryptedEdit, decryptEdit };
+const MAX_OWN_EDITS = 500;
+const ownEditsByBot = new WeakMap();
+const trackedSocks = new WeakSet();
+
+function ownEditSet(bot) {
+  let set = ownEditsByBot.get(bot);
+  if (!set) {
+    set = new Set();
+    ownEditsByBot.set(bot, set);
+  }
+  return set;
+}
+
+function recordOwnEdit(bot, id) {
+  if (!bot || !id) return;
+  const set = ownEditSet(bot);
+  if (set.has(id)) return;
+  set.add(id);
+  if (set.size > MAX_OWN_EDITS) set.delete(set.values().next().value);
+}
+
+const isOwnEdit = (bot, id) => Boolean(bot && id && ownEditsByBot.get(bot)?.has(id));
+
+// record target ids of edits this socket sends so emitOwnEvents doesn't re-dispatch them as owner commands
+function trackOwnEdits(bot) {
+  const sock = bot?.sock;
+  const send = sock?.sendMessage;
+  if (!send || trackedSocks.has(sock)) return;
+  trackedSocks.add(sock);
+  sock.sendMessage = async (jid, content, options) => {
+    const editId = content?.edit?.id;
+    const wasTracked = editId && ownEditSet(bot).has(editId);
+    if (editId) recordOwnEdit(bot, editId);
+    try {
+      return await send.call(sock, jid, content, options);
+    } catch (err) {
+      if (editId && !wasTracked) ownEditsByBot.get(bot)?.delete(editId);
+      throw err;
+    }
+  };
+}
+
+module.exports = { readEncryptedEdit, rememberEditSecret, decryptEdit, trackOwnEdits, isOwnEdit };

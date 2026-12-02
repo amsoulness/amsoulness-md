@@ -1,3 +1,8 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const schema = require("./schema");
 
 const CATEGORIES = [
@@ -7,7 +12,7 @@ const CATEGORIES = [
       { key: "MODE", title: "Bot mode", kind: "enum", options: [{ value: "private" }, { value: "public" }], desc: "who can use commands" },
       { key: "HANDLERS", title: "Command prefixes", kind: "text", desc: "characters that start a command" },
       { key: "MULTI_HANDLERS", title: "With & without prefix", kind: "bool", desc: "commands work with or without prefix" },
-      { key: "LANGUAGE", title: "Language", kind: "enum", options: ["english", "manglish", "turkish", "indonesian", "brazilian", "hinglish", "chinese", "spanish"].map((value) => ({ value })) },
+      { key: "LANGUAGE", title: "Language", kind: "enum", options: ["english", "manglish", "turkish", "indonesian", "brazilian", "hinglish", "chinese", "spanish", "french"].map((value) => ({ value })) },
       { key: "MENU_ANIMATIONS", title: "Animated menus", kind: "bool", desc: "looping Amsoulness headers for menu and list" },
       { key: "PROMO_MESSAGES", title: "Amsoulness reminders", kind: "bool", desc: "private website and bot reminders at 10 AM and 6 PM IST" },
       { key: "BOT_NAME", title: "Bot name", kind: "text" },
@@ -47,12 +52,18 @@ const CATEGORIES = [
     items: [
       { key: "REJECT_CALLS", title: "Auto reject calls", kind: "bool" },
       { key: "CALL_REJECT_MESSAGE", title: "Call reject message", kind: "text" },
+      { key: "CALL_VOICEMAIL", title: "Voicemail", kind: "bool", desc: "the bot answers calls you miss and sends you the recording" },
+      { key: "CALL_VOICEMAIL_DELAY", title: "Voicemail delay (s)", kind: "number" },
+      { key: "CALL_VOICEMAIL_SECONDS", title: "Voicemail max recording (s)", kind: "number" },
+      { key: "CALL_VOICEMAIL_GREETING", title: "Voicemail greeting", kind: "text", desc: "text to speak; reply to an audio with .voicemail greeting to use it" },
+      { key: "CALL_VOICEMAIL_AI", title: "AI call screening", kind: "bool", desc: "a Gemini assistant talks to callers instead of the greeting (needs GEMINI_API_KEY)" },
+      { key: "CALL_VOICEMAIL_NOTE", title: "Call screening instructions", kind: "text", desc: "what the assistant should say and do on screened calls" },
     ],
   },
   {
     name: "Groups",
     items: [
-      { key: "ADMIN_ACCESS", title: "Admin sudo", kind: "bool", desc: "group admins can use group commands" },
+      { key: "ADMIN_ACCESS", title: "Admin sudo", kind: "bool", desc: "group admins can use group commands in every group; override one group with .adminaccess" },
       {
         key: "ANTI_DELETE",
         title: "Anti delete",

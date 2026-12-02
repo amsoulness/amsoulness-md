@@ -1,6 +1,6 @@
 {
   "name": "amsoulness",
-  "version": "9.3.0",
+  "version": "9.3.1",
   "description": "Amsoulness (ASLNS) multi-session WhatsApp assistant",
   "main": "index.js",
   "type": "commonjs",

@@ -1,9 +1,15 @@
+// Copyright (C) 2021-2026 Sourav K (souravkl11)
+//
+// Part of Raganork-MD, free software under version 3 of the GNU General Public
+// License with additional terms. See the LICENSE and NOTICE files.
+
 const { cachedList } = require("./cache");
 const {
   warnDB,
   FakeDB,
   AntilinkConfigDB,
   AntiStatusMentionDB,
+  AntiwordConfigDB,
   antiSpamDB,
   PDMDB,
   antiDemote,
@@ -208,54 +214,53 @@ function parseAntilinkPattern(pattern) {
   };
 }
 
+const LEGACY_ALLOW_KEYWORDS = {
+  youtu: ["youtube.com", "youtu.be", "youtube-nocookie.com"],
+  instagram: ["instagram.com", "instagr.am"],
+  gist: ["gist.github.com", "gist.githubusercontent.com"],
+};
+
+function linkHost(url) {
+  let rest = String(url).trim().toLowerCase().replace(/^[a-z][a-z0-9+.-]*:\/\//, "");
+  rest = rest.split(/[/?#]/)[0].replace(/^[^@]*@/, "").replace(/:\d*$/, "");
+  return rest.replace(/^www\./, "").replace(/\.+$/, "");
+}
+
+function hostMatchesEntry(host, entry) {
+  const clean = linkHost(entry);
+  if (!clean) return false;
+  if (clean.includes(".")) return host === clean || host.endsWith("." + clean);
+  const mapped = LEGACY_ALLOW_KEYWORDS[clean];
+  if (mapped) return mapped.some((d) => host === d || host.endsWith("." + d));
+  const labels = host.split(".");
+  return labels.length >= 2 && labels[labels.length - 2] === clean;
+}
+
+function splitList(list) {
+  return list
+    ? list.split(",").map((d) => d.trim().toLowerCase()).filter((d) => d)
+    : [];
+}
+
 function checkLinkAllowed(url, config) {
   if (!config || !config.enabled) return true;
 
-  let normalizedUrl = url.toLowerCase();
-
-  normalizedUrl = normalizedUrl.replace(/^https?:\/\//, "");
-  normalizedUrl = normalizedUrl.replace(/^www\./, "");
-
-  const allowedDomains = config.allowedLinks
-    ? config.allowedLinks
-        .split(",")
-        .map((d) => d.trim().toLowerCase())
-        .filter((d) => d)
-    : [];
-  const blockedDomains = config.blockedLinks
-    ? config.blockedLinks
-        .split(",")
-        .map((d) => d.trim().toLowerCase())
-        .filter((d) => d)
-    : [];
-
-  if (blockedDomains.length > 0) {
-    for (const domain of blockedDomains) {
-      const normalizedDomain = domain
-        .replace(/^https?:\/\//, "")
-        .replace(/^www\./, "");
-      if (normalizedUrl.includes(normalizedDomain)) {
-        return false;
-      }
-    }
+  if (config.isWhitelist) {
+    const allowed = splitList(config.allowedLinks);
+    if (allowed.length === 0) return true;
+    const host = linkHost(url);
+    return allowed.some((entry) => hostMatchesEntry(host, entry));
   }
 
-  if (config.isWhitelist && allowedDomains.length > 0) {
-    for (const domain of allowedDomains) {
-      const normalizedDomain = domain
-        .replace(/^https?:\/\//, "")
-        .replace(/^www\./, "");
-      if (normalizedUrl.includes(normalizedDomain)) {
-        return true;
-      }
+  const normalizedUrl = String(url).toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "");
+  for (const domain of splitList(config.blockedLinks)) {
+    if (normalizedUrl.includes(domain.replace(/^https?:\/\//, "").replace(/^www\./, ""))) {
+      return false;
     }
-    return false;
   }
-
   return true;
 }
 
-// cached: read on every group message
 const antiSpamList = cachedList(() => antiSpamDB.findAll());
 
 async function getAntiSpam() {
@@ -364,7 +369,6 @@ async function resetAntiBot() {
   }
 }
 
-// per-group on/action/reply settings; cached: checked on every message
 function groupSettingStore(Model) {
   const list = cachedList(() => Model.findAll());
   return {
@@ -400,25 +404,9 @@ async function getAntiWord() {
   return await antiWordList();
 }
 
-async function setAntiWord(jid) {
-  try {
-    return await antiWordDB.create({ jid });
-  } finally {
-    antiWordList.invalidate();
-  }
-}
-
 async function delAntiWord(jid = null) {
   try {
     return await antiWordDB.destroy({ where: { jid } });
-  } finally {
-    antiWordList.invalidate();
-  }
-}
-
-async function resetAntiWord() {
-  try {
-    return await antiWordDB.destroy({ where: {}, truncate: true });
   } finally {
     antiWordList.invalidate();
   }
@@ -513,7 +501,6 @@ async function getFilter(jid = null, trigger = null) {
   }
 }
 
-// cached: every text message is checked against filters
 const enabledFilters = cachedList(() =>
   FilterDB.findAll({ where: { enabled: true } }),
 );
@@ -599,9 +586,9 @@ async function getFiltersByScope(scope, jid = null) {
 }
 
 async function checkFilterMatch(text, jid) {
-  if (!text) return null;
+  if (!text || !jid || jid === "status@broadcast" || jid.endsWith("@newsletter")) return null;
 
-  const dmOrGroup = jid.includes("@g.us") ? "group" : "dm";
+  const dmOrGroup = jid.endsWith("@g.us") ? "group" : "dm";
   const filters = (await enabledFilters()).filter(
     (f) =>
       (f.scope === "chat" && f.jid === jid) ||
@@ -640,11 +627,10 @@ const antilinkConfig = {
   checkAllowed: checkLinkAllowed,
 };
 const antiStatusMention = groupSettingStore(AntiStatusMentionDB);
-const antiword = {
-  set: setAntiWord,
+const antiword = groupSettingStore(AntiwordConfigDB);
+const oldAntiword = {
   get: getAntiWord,
   delete: delAntiWord,
-  reset: resetAntiWord,
 };
 const antifake = {
   set: setAntifake,
@@ -708,6 +694,7 @@ module.exports = {
   antilinkConfig,
   antiStatusMention,
   antiword,
+  oldAntiword,
   antifake,
   antipromote,
   antidemote,

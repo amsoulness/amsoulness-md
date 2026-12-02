@@ -1,5 +1,11 @@
 name: Sync official upstream
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.upstream-sync.json'
+      - 'scripts/sync-upstream.cjs'
+      - '.github/workflows/upstream-sync.yml'
   schedule:
     - cron: '23 */6 * * *'
   workflow_dispatch:
