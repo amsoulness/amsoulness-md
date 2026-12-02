@@ -299,3 +299,7 @@ GitHub checks for compatible updates every six hours and tests before publishing
 Replies now use bordered text blocks across direct messages, media captions, edited replies, native cards, menus, command guides and the private desk. Open-sided borders wrap naturally on narrow displays. Code fences keep their original contents; forwards, raw messages, statuses, command actions and media bytes are preserved. The launch menu remains a single caption-sized animated message.
 
 Live tasks show the real stages reached and elapsed time. Generic command completion uses a neutral returned status; media delivery is confirmed only by the media send path. There are no invented progress percentages.
+
+### Studio accents · 10.1.0
+
+Category-specific emoji border accents, highlighted section headings, numbered command entries and richer guide steps make replies easier to scan. Menus show mode and uptime badges with a compact quick-action section. Code fences, copyable command text, links, forwards and locale content retain their original values.

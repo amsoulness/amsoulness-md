@@ -9,15 +9,18 @@ function emojiLabel(title){const value=String(title||'');return hasEmoji(value)?
 const footer='──────────────\n👤 Amsoulness · aslns.online';
 // Open-sided frames wrap naturally on phones; never pad to a desktop width.
 // Code fences and their contents stay byte-for-byte copyable.
-function frameBody(text){
+function frameBody(text,accent='✦'){
  if(!text.trim()||text.startsWith('┌────────────────'))return text;
  let fenced=false;
  const lines=text.split('\n').map(line=>{
   if(/^\s*```/.test(line)){fenced=!fenced;return line;}
   if(fenced)return line;
-  return line?'│ '+line:'│';
+  if(!line)return '│';
+  // Decorate section headings, never command names, numbers or code values.
+  const heading=/^\*[A-Z][A-Z0-9 &/·?—–,:+()! -]{2,65}\*$/.test(line);
+  return '│ '+(heading?'✦ ':'')+line;
  });
- return '┌────────────────\n'+lines.join('\n')+'\n└────────────────';
+ return '┌────────────────\n'+lines.join('\n')+'\n└──── '+accent+' ─────────';
 }
 function finishCard(text){
  // The caption-sized launch layout already supplies its own navigation/footer.
@@ -35,7 +38,8 @@ function decorateCardHeading(text){
  if(!/^\*ASLNS \/ LAUNCH/.test(decorated)){
   let body=lines.slice(3).join('\n').replace(/^\n/,'');
   if(body.endsWith(footer))body=body.slice(0,-footer.length).replace(/\n\n$/,'');
-  lines.splice(3,lines.length-3,'',frameBody(body));
+  const accent=lines[0].match(/\p{Extended_Pictographic}/u)?.[0]||'✦';
+  lines.splice(3,lines.length-3,'',frameBody(body,accent));
  }
  return finishCard(lines.join('\n'));
 }

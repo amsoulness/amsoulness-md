@@ -23,7 +23,7 @@ test('forwarded content, custom text, statuses, reactions, deletes and documents
  const custom={text:'A custom greeting'};assert.equal(stylePayload('chat@g.us',custom,{raw:true}),custom);assert.equal(stylePayload('status@broadcast',custom,{}),custom);assert.equal(stylePayload('123@newsletter',custom,{}),custom);assert.equal(formatReply('My alive message',{command:'alive'}),'My alive message');
 });
 test('formatting is idempotent, keeps code and placeholders intact, and leaves message bodies untruncated',()=>{
- const body='Result\n```\n{"key":"value"}\n```\n@123';const first=formatReply(body,{command:'tool',category:'utility'});assert.ok(first.replace(/^│ ?/gm,'').includes(body));assert.equal(formatReply(first,{}),first);const long={text:'x'.repeat(64000)};assert.equal(stylePayload('chat@g.us',long,{}),long);
+ const body='Result\n```\n{"key":"value"}\n```\n@123';const first=formatReply(body,{command:'tool',category:'utility'});assert.ok(first.replace(/^│ (?:✦ )?|^│$/gm,'').includes(body));assert.equal(formatReply(first,{}),first);const long={text:'x'.repeat(64000)};assert.equal(stylePayload('chat@g.us',long,{}),long);
 });
 test('redesigned English templates preserve formatter placeholder contracts',()=>{
  const expected=JSON.parse(fs.readFileSync('test/fixtures/locale-placeholders.json','utf8'));const current=JSON.parse(fs.readFileSync('plugins/utils/lang/english.json','utf8')).STRINGS;
@@ -56,7 +56,7 @@ test('rich apps, forwarded relays, revocations and raw socket options bypass pre
  await sock.sendMessage('123@s.whatsapp.net',{text:'Keep exactly'},{aslnsRaw:true});assert.equal(calls[1][1].text,'Keep exactly');assert.deepEqual(calls[1][2],{});
 });
 test('all bundled locale strings retain their exact content under the shared design',()=>{
- for(const file of fs.readdirSync('plugins/utils/lang').filter(f=>f.endsWith('.json'))){const locale=JSON.parse(fs.readFileSync('plugins/utils/lang/'+file,'utf8')).STRINGS;for(const [section,strings]of Object.entries(locale))for(const [key,value]of Object.entries(strings)){if(typeof value!=='string')continue;const result=formatReply(value,{category:section,command:'example'});assert.ok(result===value||result.replace(/^│ ?/gm,'').includes(value)||(/^\*ASLNS \/ /.test(value)&&value.split('\n').slice(1).filter(Boolean).every(line=>result.includes(line))),file+':'+section+'.'+key);assert.equal(formatReply(result,{}),result);}}
+ for(const file of fs.readdirSync('plugins/utils/lang').filter(f=>f.endsWith('.json'))){const locale=JSON.parse(fs.readFileSync('plugins/utils/lang/'+file,'utf8')).STRINGS;for(const [section,strings]of Object.entries(locale))for(const [key,value]of Object.entries(strings)){if(typeof value!=='string')continue;const result=formatReply(value,{category:section,command:'example'});assert.ok(result===value||result.replace(/^│ (?:✦ )?|^│$/gm,'').includes(value)||(/^\*ASLNS \/ /.test(value)&&value.split('\n').slice(1).filter(Boolean).every(line=>result.includes(line))),file+':'+section+'.'+key);assert.equal(formatReply(result,{}),result);}}
 });
 
 test('styled native messages survive the actual Baileys protobuf codec',async()=>{

@@ -1,4 +1,5 @@
 const { emojiLabel } = require('./presentation');
+const categoryIcons={ai:'🤖',media:'🎬',converters:'🎨',download:'📥',edit:'✂️',game:'🎮',group:'👥',misc:'✨',owner:'🛠️',search:'🔎',settings:'⚙️',system:'🖥️',utility:'🧰',whatsapp:'💬',workspace:'🗒️',general:'📂'};
 const guides = require('./command-guides');
 const clean = value => String(value ?? '').replace(/[\r\n]+/g, ' ').trim();
 function commandGroups(commands, commandName, categoryLabel = s => s, locale = null) {
@@ -16,9 +17,9 @@ function commandGroups(commands, commandName, categoryLabel = s => s, locale = n
 }
 function formatMenu({ groups, prefix, name, owner, user, mode, version, uptime }) {
  const count=groups.reduce((n,g)=>n+g.commands.length,0);
- const icons={ai:'🤖',converters:'🎨',download:'📥',edit:'✂️',game:'🎮',group:'👥',misc:'✨',owner:'🛠️',search:'🔎',settings:'⚙️',system:'🖥️',utility:'🧰',whatsapp:'💬',workspace:'🗒️'};
- const intro=['*ASLNS / LAUNCH 🚀*','━━━━━━━━━━━━━━',`_AMSOULNESS · v${clean(version)}_`,'',`Hey ${clean(user).slice(0,28)||'there'} 👋`,`${clean(mode)} · ${clean(uptime)} online`,'','*PICK A DIRECTION 🧭*','┌────────────────'];
- const shortcuts=['└────────────────','','──────────────','*QUICK MOVES ⚡*',`${prefix}help <topic> · ${prefix}desk · ${prefix}settings`,'',`🧩 ${count} commands · ${clean(name).slice(0,24)}`,`👤 ${clean(owner).slice(0,24)} · aslns.online`];
+ const icons=categoryIcons;
+ const intro=['*ASLNS / LAUNCH 🚀*','━━━━━━━━━━━━━━',`_AMSOULNESS · v${clean(version)}_`,'',`Hey ${clean(user).slice(0,28)||'there'} 👋`,`🔐 ${clean(mode)} · ⏱️ ${clean(uptime)} online`,'','*PICK A DIRECTION 🧭*','┌────────────────'];
+ const shortcuts=['└────────────────','','──────────────','*QUICK MOVES ⚡*','_Pick a tool. Make it yours. ✨_',`${prefix}help <topic> · ${prefix}desk · ${prefix}settings`,'',`🧩 ${count} commands · ${clean(name).slice(0,24)}`,`👤 ${clean(owner).slice(0,24)} · aslns.online`];
  let categories=groups.map(g=>`│ ${icons[g.key]||'📂'} *${g.label}* · ${prefix}list ${g.key}`);
  let result=[...intro,...categories,...shortcuts].join('\n');
  if(result.length>1000){categories=groups.map(g=>`│ ${icons[g.key]||'📂'} ${prefix}list ${g.key}`);result=[...intro,...categories,...shortcuts].join('\n');}
@@ -39,11 +40,11 @@ function paginate(text, limit=8000) {
 }
 function formatList(groups,prefix,query='') {
   const search=clean(query).toLowerCase();
-  if(!search){return ['*ASLNS / EXPLORE*\n_Choose a category. Keep the chat clear._\n\n'+groups.map((g,i)=>`*${String(i+1).padStart(2,'0')} / ${g.label}*\n${g.commands.length} commands · ${prefix}list ${g.key}`).join('\n\n')+`\n\n${prefix}list all — full directory\n${prefix}help <word> — search by purpose`];}
+  if(!search){return ['*ASLNS / EXPLORE*\n_Choose a category. Keep the chat clear._\n\n'+groups.map((g,i)=>`*${categoryIcons[g.key]||'📂'} ${String(i+1).padStart(2,'0')} / ${g.label}*\n${g.commands.length} commands · ${prefix}list ${g.key}`).join('\n\n')+`\n\n${prefix}list all — full directory\n${prefix}help <word> — search by purpose`];}
   const selected=search==='all'?groups:groups.filter(g=>g.key.toLowerCase()===search||g.label.toLowerCase()===search);
   if(!selected.length)return [`*ASLNS / FIND YOUR WAY*\n\nNo category matches “${clean(query)}”.\nAvailable: ${groups.map(g=>g.key).join(', ')}\n\nTry ${prefix}help ${clean(query)} to search commands.`];
   const lines=['*ASLNS / COMMANDS*','_Less searching. More doing._'];
-  for(const g of selected){lines.push('',`*${g.label.toUpperCase()}*`);for(const c of g.commands){lines.push('',`*${prefix}${c.name}*`);if(c.desc)lines.push(String(c.desc));if(c.usage)lines.push(`⌨️ Try · ${usageOf(c,prefix)}`);if(c.warn)lines.push(`📌 Before you start · ${c.warn}`);lines.push(`_Step-by-step · ${prefix}help ${c.name}_`);}}
+  for(const g of selected){lines.push('',`*${categoryIcons[g.key]||'📂'} ${g.label.toUpperCase()}*`);for(const [index,c] of g.commands.entries()){lines.push('',`◇ ${String(index+1).padStart(2,'0')}  *${prefix}${c.name}*`);if(c.desc)lines.push(String(c.desc));if(c.usage)lines.push(`⌨️ Try · ${usageOf(c,prefix)}`);if(c.warn)lines.push(`📌 Before you start · ${c.warn}`);lines.push(`_📖 Step-by-step · ${prefix}help ${c.name}_`);}}
   lines.push('',`${prefix}help <command> — closer look`,`${prefix}menu — back to launch`);
   const pages=paginate(lines.join('\n'));
   return pages.map((page,i)=>pages.length>1?page+`\n\n_${i+1} / ${pages.length}_`:page);
@@ -80,7 +81,7 @@ function formatHelp(groups,prefix,query=''){
   ];
   const examples=guide.examples?.map(substitute)||[];
   const access=guide.self?'Only your linked account in Message yourself.':exact.fromMe?'Owner or authorized sudo users under the current bot access mode.':'Users allowed by the current bot access mode.';
-  const lines=['*ASLNS / COMMAND GUIDE*',`_${exact.category} · ${prefix}${exact.name}_`,'', '*WHAT IT DOES 🎯*',exact.desc||'This plugin did not publish a description.','', '*HOW TO USE 🪄*',...steps.map((step,i)=>`${String(i+1).padStart(2,'0')} › ${substitute(step)}`),'', '*SYNTAX ⌨️*',usageOf(exact,prefix)];
+  const lines=['*ASLNS / COMMAND GUIDE*',`_${exact.category} · ${prefix}${exact.name}_`,'', '*WHAT IT DOES 🎯*',exact.desc||'This plugin did not publish a description.','', '*HOW TO USE 🪄*',...steps.map((step,i)=>`🔹 ${String(i+1).padStart(2,'0')} › ${substitute(step)}`),'', '*SYNTAX ⌨️*',usageOf(exact,prefix)];
   if(examples.length)lines.push('', '*EXAMPLES 💡*',...examples.map(example=>'`'+example+'`'));
   if(exact.publishedHelp?.length)lines.push('', '*FROM THE PLUGIN GUIDE 📚*',...exact.publishedHelp.map(text=>substitute(text).replace(/(^|\n)[.!#/$](?=[a-z])/gi,(_,lead)=>lead+prefix)));
   lines.push('', '*WHERE & ACCESS 🔐*',access);
