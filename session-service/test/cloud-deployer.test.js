@@ -7,9 +7,11 @@ const {redeployCloud}=require('../../core/services/cloud-api');
 const session=encodeSession({'creds.json':JSON.stringify({me:{id:'1234567890@s.whatsapp.net'}})});
 async function fixture(t,host,extra={}){
  const calls=[];
- const deployer=createCloudDeployer({sleep:async()=>{},attempts:2,fetchImpl:async(url,options)=>{
+ const deployer=createCloudDeployer({sleep:async()=>{},attempts:2,config:{HEROKU_OAUTH_CLIENT_ID:'client',HEROKU_OAUTH_CLIENT_SECRET:'client-secret',HEROKU_OAUTH_CALLBACK_URL:'https://backend.example/api/cloud/heroku/oauth/callback'},fetchImpl:async(url,options)=>{
+  if(url==='https://id.heroku.com/oauth/token')return{ok:true,json:async()=>({access_token:'oauth-deploy-token-123456789',expires_in:28800})};
   const path=new URL(url).pathname;const body=options.body?JSON.parse(options.body):undefined;calls.push({path,method:options.method,body,key:options.headers.Authorization});let data={};
-  if(path==='/account')data={id:'account-one'};
+  if(path==='/oauth/authorizations')data={id:'auth-one',access_token:{token:'generated-update-token-123456789'}};
+  else if(path==='/account')data={id:'account-one'};
   else if(options.method==='POST'&&path==='/apps')data=host==='heroku'?{id:'app-one',name:'aslns-demo',web_url:'https://example.herokuapp.com'}:{app:{id:'app-one'}};
   else if(path.endsWith('/builds')&&options.method==='POST')data={id:'build-one'};
   else if(path.endsWith('/builds/build-one'))data={status:'succeeded'};
@@ -42,4 +44,24 @@ test('host rebuild requests use their configured keys and never leak provider er
  let call;const host=await redeployCloud(env,async(url,options)=>{call={url,options};return{ok:true}});assert.ok(['Koyeb','Heroku'].includes(host));assert.ok(call.options.headers.Authorization.startsWith('Bearer private-'));assert.ok(!call.options.body.includes('private-'));
  await assert.rejects(()=>redeployCloud(env,async()=>({ok:false,status:403,json:async()=>({error:'private-secret'})})),e=>!e.message.includes('private-secret'));
  }
+});
+
+test('OAuth deploy generates a separate update token only after explicit paid approval',async t=>{
+ const {createHash}=require('node:crypto');const {calls,body,url}=await fixture(t,'heroku');
+ const origin='https://aslns.online',verifier='browser-proof',challenge=createHash('sha256').update(verifier).digest('base64url');
+ const start=await fetch(url+'/oauth/start?'+new URLSearchParams({origin,challenge}),{redirect:'manual'});
+ const state=new URL(start.headers.get('location')).searchParams.get('state'),cookie=start.headers.get('set-cookie').split(';')[0];
+ const callback=await fetch(url+'/oauth/callback?'+new URLSearchParams({state,code:'code'}),{headers:{cookie},redirect:'manual'});
+ const ticket=new URLSearchParams(new URL(callback.headers.get('location')).hash.slice(1)).get('heroku_ticket');
+ const connected=await(await fetch(url+'/oauth/ticket',{method:'POST',headers:{Origin:origin},body:JSON.stringify({ticket,verifier})})).json();
+ delete body.apiKey;delete body.updateApiKey;body.oauthConnection=connected.id;body.paidConfirmed=false;
+ assert.equal((await fetch(url,{method:'POST',headers:{Origin:origin},body:JSON.stringify(body)})).status,400);assert.equal(calls.length,0);
+ body.paidConfirmed=true;
+ const response=await fetch(url,{method:'POST',headers:{Origin:origin},body:JSON.stringify(body)});assert.equal(response.status,202);const job=await response.json();let status;
+ for(let i=0;i<20;i++){status=await(await fetch(url,{headers:{Authorization:'Bearer '+job.id}})).json();if(['complete','error'].includes(status.phase))break;await new Promise(r=>setTimeout(r,5));}
+ assert.equal(status.phase,'complete',status.error);
+ assert.deepEqual(calls.find(x=>x.path==='/oauth/authorizations').body,{description:'ASLNS updates: aslns-demo',scope:['read','write'],expires_in:2592000});
+ assert.equal(calls.find(x=>x.path.endsWith('/config-vars')).body.HEROKU_API_KEY,'generated-update-token-123456789');
+ assert.ok(!JSON.stringify(status).includes('token-123456789'));
+ assert.equal((await fetch(url,{method:'POST',headers:{Origin:origin},body:JSON.stringify(body)})).status,400);
 });

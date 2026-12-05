@@ -1,8 +1,10 @@
+const { createHerokuOAuth } = require('./heroku-oauth');
 const { randomBytes } = require('node:crypto');
 const { decodeSession } = require('../core/session-token');
 const SOURCE = 'https://codeload.github.com/amsoulness/amsoulness-md/tar.gz/refs/heads/main';
 const BUILDPACKS = [{ url: 'https://github.com/heroku/heroku-buildpack-apt.git' }, { url: 'https://github.com/heroku/heroku-buildpack-nodejs.git' }];
-function createCloudDeployer({ fetchImpl = fetch, sleep = ms => new Promise(r => setTimeout(r, ms)), attempts = 240, clock = Date.now } = {}) {
+function createCloudDeployer({ fetchImpl = fetch, sleep = ms => new Promise(r => setTimeout(r, ms)), attempts = 240, clock = Date.now, config = process.env } = {}) {
+  const oauth = createHerokuOAuth({fetchImpl,clock,config});
   const jobs = new Map(), limits = new Map();
   const wipe = r => { r.key = null; r.updateKey = null; r.data = null; };
   const remove = id => { const r = jobs.get(id); if (r) { r.abort.abort(); wipe(r); jobs.delete(id); } };
@@ -23,6 +25,14 @@ function createCloudDeployer({ fetchImpl = fetch, sleep = ms => new Promise(r =>
       const env={SESSION:d.session,DATABASE_URL:d.databaseUrl,SUDO:d.sudo,BOT_NAME:'Amsoulness',AUTO_UPDATE:'false',USE_SERVER:'true'};
       step(r,'creating','Creating your app');
       if(r.host==='heroku') {
+        if(r.oauth) {
+          step(r,'authorizing','Creating a separate update authorization on Heroku');
+          const authorization=await api(r,'/oauth/authorizations','POST',{description:'ASLNS updates: '+d.name,scope:['read','write'],expires_in:2592000});
+          if(!authorization.access_token?.token || !authorization.id) throw new Error('Heroku did not provide an update authorization. Use manual credentials instead.');
+          r.updateKey=authorization.access_token.token;
+          r.authorizationId=authorization.id;
+          step(r,'authorizing','Update authorization expires in 30 days; renew it in Heroku before using later bot updates.');
+        }
         const app=await api(r,'/apps','POST',{name:d.name,region:d.region,stack:'heroku-24'});
         if(!app.id) throw new Error('Host did not return an app identifier. Check your dashboard.');
         const base='/apps/'+encodeURIComponent(app.id);
@@ -31,6 +41,7 @@ function createCloudDeployer({ fetchImpl = fetch, sleep = ms => new Promise(r =>
         await api(r,base,'GET',undefined,r.updateKey);
         step(r,'configuring','Saving your session and update credential privately on Heroku');
         await api(r,base+'/config-vars','PATCH',{...env,HEROKU_APP_NAME:app.name||d.name,HEROKU_API_KEY:r.updateKey});
+        r.updateStored=true;
         step(r,'building','Building Amsoulness with Node.js and media tools');
         const build=await api(r,base+'/builds','POST',{source_blob:{url:SOURCE},buildpacks:BUILDPACKS});
         if(!build.id) throw new Error('Build was not confirmed. Inspect your app before retrying.');
@@ -62,9 +73,16 @@ function createCloudDeployer({ fetchImpl = fetch, sleep = ms => new Promise(r =>
       }
       step(r,'complete','Host reports your bot running. Send .ping to confirm WhatsApp is connected. Use .redeploy for future host builds.');
     } catch(error) { step(r,'error','Deployment needs attention'); r.error=error.message; }
-    finally { wipe(r); }
+    finally {
+      if(r.authorizationId && !r.updateStored) {
+        try { await api(r,'/oauth/authorizations/'+encodeURIComponent(r.authorizationId),'DELETE'); }
+        catch { r.steps.push({message:'Revoke the unused ASLNS update authorization in Heroku Account Settings.'}); }
+      }
+      wipe(r);
+    }
   }
   async function handle(req,res,send) {
+    if(await oauth.handle(req,res,send))return true;
     const match=/^\/api\/cloud\/(koyeb|heroku)(?:\?.*)?$/.exec(req.url||''); if(!match)return false;
     try {
       if(req.method==='POST') {
@@ -76,14 +94,15 @@ function createCloudDeployer({ fetchImpl = fetch, sleep = ms => new Promise(r =>
         if(host==='heroku'&&d.paidConfirmed!==true)throw new Error('Approve the paid Heroku Basic dyno before deploying.');
         if(!/^[a-z][a-z0-9-]{2,27}$/.test(d.name||''))throw new Error('Use a 3–28 character lowercase app name.');
         if(!(host==='heroku'?['us','eu']:['fra','was']).includes(d.region))throw new Error('Choose a supported region.');
-        for(const key of ['apiKey','updateApiKey'])if(typeof d[key]!=='string'||d[key].length<20||d[key].length>2048||/\s/.test(d[key]))throw new Error('Enter two valid, separate host credentials.');
-        if(d.apiKey===d.updateApiKey)throw new Error('Create a different credential for bot updates.');
+        const useOAuth=host==='heroku'&&typeof d.oauthConnection==='string';
+        if(!useOAuth)for(const key of ['apiKey','updateApiKey'])if(typeof d[key]!=='string'||d[key].length<20||d[key].length>2048||/\s/.test(d[key]))throw new Error('Enter two valid, separate host credentials.');
+        if(!useOAuth&&d.apiKey===d.updateApiKey)throw new Error('Create a different credential for bot updates.');
         try { decodeSession(d.session); } catch { throw new Error('Enter a valid Amsoulness session.'); }
         let db;try{db=new URL(d.databaseUrl);}catch{throw new Error('Enter your PostgreSQL connection URL.');}if(!['postgres:','postgresql:'].includes(db.protocol))throw new Error('A PostgreSQL database is required.');
         if(!/^[1-9]\d{6,14}$/.test(d.sudo||''))throw new Error('Enter your owner number with country code.');
-        const r={host,key:d.apiKey,updateKey:d.updateApiKey,data:{name:d.name,session:d.session,databaseUrl:d.databaseUrl,sudo:d.sudo,region:d.region},phase:'validating',steps:[],abort:new AbortController(),expiresAt:clock()+30*60000};
+        const r={host,oauth:useOAuth,key:useOAuth?oauth.consume(d.oauthConnection,req.headers.origin):d.apiKey,updateKey:useOAuth?null:d.updateApiKey,data:{name:d.name,session:d.session,databaseUrl:d.databaseUrl,sudo:d.sudo,region:d.region},phase:'validating',steps:[],abort:new AbortController(),expiresAt:clock()+30*60000};
         try {
-          if(host==='heroku'){const a=await api(r,'/account');const b=await api(r,'/account','GET',undefined,r.updateKey);if(!a.id||a.id!==b.id)throw new Error('Both credentials must belong to the same Heroku account.');}
+          if(host==='heroku'){const a=await api(r,'/account');const b=useOAuth?a:await api(r,'/account','GET',undefined,r.updateKey);if(!a.id||a.id!==b.id)throw new Error('Both credentials must belong to the same Heroku account.');}
           else {await api(r,'/apps?limit=1');await api(r,'/apps?limit=1','GET',undefined,r.updateKey);}
         }catch(e){wipe(r);throw e;}
         if(jobs.size>=20){wipe(r);throw new Error('Deployer busy.');}
@@ -96,6 +115,6 @@ function createCloudDeployer({ fetchImpl = fetch, sleep = ms => new Promise(r =>
       send(405,{error:'Method not allowed.'});return true;
     }catch(error){send(400,{error:error instanceof SyntaxError?'Invalid request.':error.message});return true;}
   }
-  return {handle,close(){clearInterval(sweep);for(const id of jobs.keys())remove(id);limits.clear();}};
+  return {handle,close(){oauth.close();clearInterval(sweep);for(const id of jobs.keys())remove(id);limits.clear();}};
 }
 module.exports={createCloudDeployer,SOURCE,BUILDPACKS};
