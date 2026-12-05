@@ -11,7 +11,7 @@ function commandGroups(commands, commandName, categoryLabel = s => s, locale = n
     seen.add(name);
     const key = command.use || 'general';
     if (!groups.has(key)) groups.set(key, { key, label: clean(categoryLabel(key)), commands: [] });
-    groups.get(key).commands.push({ name, desc: command.desc, usage: command.usage, warn: command.warn, fromMe: Boolean(command.fromMe), publishedHelp: locale ? publishedHelpFor(name, locale) : [] });
+    groups.get(key).commands.push({ name, desc: command.desc, usage: command.usage, warn: command.warn, fromMe: Boolean(command.fromMe), adminOnly: Boolean(command.adminOnly), publishedHelp: locale ? publishedHelpFor(name, locale) : [] });
   }
   return [...groups.values()].sort((a,b) => a.label.localeCompare(b.label)).map(g => ({ ...g, commands: g.commands.sort((a,b) => a.name.localeCompare(b.name)) }));
 }
@@ -80,7 +80,7 @@ function formatHelp(groups,prefix,query=''){
    'Run it in a chat where your account has permission. If it reports missing input, supply that input and try again.'
   ];
   const examples=guide.examples?.map(substitute)||[];
-  const access=guide.self?'Only your linked account in Message yourself.':exact.fromMe?'Owner or authorized sudo users under the current bot access mode.':'Users allowed by the current bot access mode.';
+  const access=guide.self?'Only your linked account in Message yourself.':exact.fromMe?'Owner or authorized sudo users under the current bot access mode.':exact.adminOnly?'Owner, or group admins when admin access is enabled for that group.':'Users allowed by the current bot access mode.';
   const lines=['*ASLNS / COMMAND GUIDE*',`_${exact.category} · ${prefix}${exact.name}_`,'', '*WHAT IT DOES 🎯*',exact.desc||'This plugin did not publish a description.','', '*HOW TO USE 🪄*',...steps.map((step,i)=>`🔹 ${String(i+1).padStart(2,'0')} › ${substitute(step)}`),'', '*SYNTAX ⌨️*',usageOf(exact,prefix)];
   if(examples.length)lines.push('', '*EXAMPLES 💡*',...examples.map(example=>'`'+example+'`'));
   if(exact.publishedHelp?.length)lines.push('', '*FROM THE PLUGIN GUIDE 📚*',...exact.publishedHelp.map(text=>substitute(text).replace(/(^|\n)[.!#/$](?=[a-z])/gi,(_,lead)=>lead+prefix)));

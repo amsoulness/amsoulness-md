@@ -40,6 +40,7 @@ const entries = {
     default: [],
     env: (raw) => (raw ? raw.split(",") : []),
   },
+  GROUP_ACCESS: { type: "string", default: "", command: "enablegroup" },
   ALIASES: { type: "string", default: "" },
   ANTI_BOT: { type: "string", default: "" },
   ANTISPAM_COUNT: { type: "string", default: "6/10" },
@@ -62,6 +63,7 @@ const entries = {
   READ_COMMAND: { type: "bool", default: true },
   RG: { type: "string", default: "919074309534-1632403322@g.us,120363116963909366@g.us" },
   BOT_INFO: { type: "string", default: "Amsoulness;Amsoulness;default", normalize: normalizeBotInfo },
+  CATBOX_USERHASH: { type: "string", default: "" },
   RBG_KEY: { type: "string", default: "" },
   ALLOWED: { type: "string", default: "91,94,2" },
   NOT_ALLOWED: { type: "string", default: "852" },
@@ -119,4 +121,6 @@ module.exports = {
   typeOf: (key) => entryFor(key).type,
   scopeOf: (key) => entryFor(key).scope,
   needsRestart: (key) => entryFor(key).restart === true,
+  // keys whose value only a command can write safely; setvar/delvar point there instead
+  commandFor: (key) => entryFor(String(key).trim().toUpperCase()).command || null,
 };

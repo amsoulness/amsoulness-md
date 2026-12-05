@@ -307,3 +307,7 @@ Category-specific emoji border accents, highlighted section headings, numbered c
 ### Shared message panels · 10.2.0
 
 Paragraphs throughout shared bot replies now have decorative section dividers, with category border accents and highlighted headings. The launch menu includes category command counts when space permits and distinct public/private badges. This applies to authored text and captions through the shared send and relay paths. Technical code blocks, forwarded messages, custom raw output, statuses and protocol actions stay intact.
+
+### Upstream maintenance · 10.2.1
+
+Merged upstream 7.5.10: bot images and scheduled media use account-scoped database storage, uploads include temporary-link notices, group status supports colors/fonts, and group access can be configured with .enablegroup. Amsoulness menu animation, saved custom banners, message design and independent releases are retained. Group-admin command help now explains its access requirements.

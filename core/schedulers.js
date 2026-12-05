@@ -23,6 +23,7 @@ const {
 } = require("./db/models/schedules");
 const localPackageJson = require("../package.json");
 const { updater } = require("./services/updater");
+const { loadMedia } = require("./db/models/media");
 
 const PRESENCE_INTERVAL = 10000;
 const UPDATE_INTERVAL = 120000;
@@ -116,7 +117,13 @@ async function sendDueMessages(client, sessionId) {
 
         try {
           messageData = JSON.parse(msg.dataValues.message);
-          if (messageData._mediaType) {
+          if (messageData._media) {
+            const stored = await loadMedia(messageData._media);
+            if (stored) messageData[messageData._mediaType] = stored.data;
+            else delete messageData[messageData._mediaType];
+            delete messageData._media;
+            delete messageData._mediaType;
+          } else if (messageData._mediaType) {
             const mediaType = messageData._mediaType;
             const base64Data = messageData[mediaType];
 

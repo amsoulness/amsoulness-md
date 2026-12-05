@@ -1962,7 +1962,31 @@ Module(
 
 );
 
+const STATUS_COLORS = {
+  red: 0xffd90429, orange: 0xfff77f00, yellow: 0xffffd60a, green: 0xff25d366,
+  teal: 0xff2a9d8f, blue: 0xff0077b6, navy: 0xff03045e, purple: 0xff7b2cbf,
+  pink: 0xffe5679b, brown: 0xff6f4518, gray: 0xff6b705c, black: 0xff000000, white: 0xffffffff,
+};
+const STATUS_FONTS = {
+  system: 0, text: 1, script: 2, bold: 6, morning: 7, calistoga: 8, exo: 9, courier: 10,
+};
 
+function statusColor(value) {
+  const named = STATUS_COLORS[value.toLowerCase()];
+  if (named != null) return named;
+  const hex = value.replace(/^#/, "");
+  return /^[0-9a-f]{6}$/i.test(hex) ? (0xff000000 | parseInt(hex, 16)) >>> 0 : null;
+}
+
+function statusFont(value) {
+  const named = STATUS_FONTS[value.toLowerCase()];
+  if (named != null) return named;
+  const n = Number(value);
+  return Object.values(STATUS_FONTS).includes(n) ? n : null;
+}
+
+const isLight = (argb) =>
+  0.299 * ((argb >> 16) & 255) + 0.587 * ((argb >> 8) & 255) + 0.114 * (argb & 255) > 160;
 
 Module(
 
@@ -1983,16 +2007,39 @@ Module(
   },
 
   async (message, match) => {
-
-    const rawInput = (match[1] || "").trim();
-
+    const tag = /\[\s*(\p{Extended_Pictographic}[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200d\ufe0f]*)\s*([^\]]*?)\s*\]/u;
+    const tagMatch = (match[1] || "").match(tag);
+    const closeFriends = tagMatch
+      ? { emoji: tagMatch[1], ...(tagMatch[2] ? { name: tagMatch[2].slice(0, 50) } : {}) }
+      : {};
+    const bgFlag = /(?:^|\s)-bg\s+(\S+)/i;
+    const fontFlag = /(?:^|\s)-font\s+(\S+)/i;
+    const bgValue = (match[1] || "").match(bgFlag)?.[1];
+    const fontValue = (match[1] || "").match(fontFlag)?.[1];
+    const rawInput = (match[1] || "")
+      .replace(tag, " ")
+      .replace(bgFlag, " ")
+      .replace(fontFlag, " ")
+      .trim();
     const quoted = message.reply_message;
 
     const jidMatch = rawInput.match(/(\d+(?:-\d+)?@g\.us|\d+@s\.whatsapp\.net|\d+@lid)/i);
 
     const hasTargetJid = !!jidMatch;
 
-
+    if (rawInput.toLowerCase() === "help" || (!rawInput && !quoted)) {
+      const allowed =
+        message.fromOwner ||
+        (message.isGroup && adminAccessFor(message.jid) && (await isAdmin(message, message.sender)));
+      if (!allowed) return;
+      return await message.sendReply(
+        Lang.GSTATUS_HELP.format(
+          `[⚡ ${(config.BOT_INFO || "").split(";")[0] || "Amsoulness"}]`,
+          Object.keys(STATUS_COLORS).join(", "),
+          Object.keys(STATUS_FONTS).join(", ")
+        ).replaceAll("{p}", helpPrefix())
+      );
+    }
 
     if (!message.isGroup && !hasTargetJid) {
       if (message.fromOwner) {
@@ -2021,7 +2068,27 @@ Module(
 
     }
 
-
+    const style = {};
+    if (bgValue) {
+      style.background = statusColor(bgValue);
+      if (style.background == null) {
+        return await message.sendReply(
+          Lang.GSTATUS_BAD_BG.format(bgValue, Object.keys(STATUS_COLORS).join(", "))
+        );
+      }
+    } else {
+      const palette = Object.values(STATUS_COLORS).filter((c) => c !== STATUS_COLORS.white);
+      style.background = palette[Math.floor(Math.random() * palette.length)];
+    }
+    style.textColor = isLight(style.background) ? 0xff000000 : 0xffffffff;
+    if (fontValue) {
+      style.font = statusFont(fontValue);
+      if (style.font == null) {
+        return await message.sendReply(
+          Lang.GSTATUS_BAD_FONT.format(fontValue, Object.keys(STATUS_FONTS).join(", "))
+        );
+      }
+    }
 
     const targetJid = hasTargetJid ? jidMatch[1] : message.jid;
 
@@ -2043,20 +2110,6 @@ Module(
 
     }
 
-
-
-    if (!quoted && !text) {
-
-      return await message.sendReply(
-
-        Lang.REPLY_TO_AN_IMAGE_VIDEO
-
-      );
-
-    }
-
-
-
     const sendGroupStatusToTarget = async (payload) => {
 
       const previousJid = message.jid;
@@ -2064,9 +2117,7 @@ Module(
       message.jid = targetJid;
 
       try {
-
-        await message.sendGroupStatus(payload);
-
+        await message.sendGroupStatus(payload, { closeFriends, style });
       } finally {
 
         message.jid = previousJid;
