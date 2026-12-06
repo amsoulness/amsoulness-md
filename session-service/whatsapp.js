@@ -1,3 +1,4 @@
+const { resolveVersion } = require('./wa-version');
 const { sendSessionToSelf } = require('./self-session');
 const { requestConfirmedCode } = require('./pairing-code');
 const { encodeSession } = require('../core/session-token');
@@ -7,7 +8,12 @@ async function startPairing(record, changed) {
   const pino = require('pino');
   const QRCode = require('qrcode');
   // WhatsApp rejects obsolete bundled versions before either login method starts.
-  const { version } = await wa.fetchLatestBaileysVersion({ timeout: 10000 });
+  let version;
+  try { version = await resolveVersion(wa); }
+  catch {
+    if (!record.cancelled) { record.state = 'error'; record.error = 'WhatsApp version check is temporarily unavailable. Please try again shortly.'; changed(); }
+    return;
+  }
   const creds = wa.initAuthCreds();
   const keys = new Map();
   let socket, stopped = false, restarts = 0, pairRequested = false, finishing = false, readyTimer;
