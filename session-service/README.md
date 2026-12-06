@@ -31,3 +31,13 @@ node --test test/*.test.js
 ```
 
 These tests use synthetic state, not a WhatsApp account.
+
+
+### Compact portable sessions
+
+New sessions use lossless Brotli compression (`ASLNS~v2_`) when smaller than
+maximum-compression gzip. All credentials and key files are retained exactly;
+no remote credential storage or short-link service is used. Older `ASLNS~v1_`
+codes still load. Update an existing bot to the current source before supplying
+a v2 code. Compression savings depend on the session contents; codes still
+contain the complete session and must be kept private.
