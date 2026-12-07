@@ -311,3 +311,7 @@ Paragraphs throughout shared bot replies now have decorative section dividers, w
 ### Upstream maintenance · 10.2.1
 
 Merged upstream 7.5.10: bot images and scheduled media use account-scoped database storage, uploads include temporary-link notices, group status supports colors/fonts, and group access can be configured with .enablegroup. Amsoulness menu animation, saved custom banners, message design and independent releases are retained. Group-admin command help now explains its access requirements.
+
+### Upstream maintenance · 10.2.2
+
+Merged upstream 7.5.11: media sent as documents is recognized by type, scheduled documents keep their document format, music identification guards oversized audio documents, and WhatsApp version resolution has a live-web fallback. Amsoulness presentation, private workspace, session and host deployers remain intact. The cancelled response-speed changes are not included.

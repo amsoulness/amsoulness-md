@@ -563,7 +563,9 @@ Module(
 
       return await message.sendReply(Lang.NEED_MUSIC);
 
-    if (message.reply_message.duration > 60)
+    const reply = message.reply_message;
+    const bytes = Number(reply.data.message?.documentMessage?.fileLength || 0);
+    if (reply.duration > 60 || (reply.document && bytes > 3 * 1024 * 1024))
 
       return await message.send(
 

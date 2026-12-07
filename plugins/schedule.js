@@ -211,7 +211,7 @@ async function createMessageObject(replyMessage) {
 
   }
 
-  if (replyMessage.image) {
+  if (replyMessage.image && !replyMessage.document) {
 
     messageObj.image = await encode();
 
@@ -221,7 +221,7 @@ async function createMessageObject(replyMessage) {
 
   }
 
-  if (replyMessage.video) {
+  if (replyMessage.video && !replyMessage.document) {
 
     messageObj.video = await encode();
 
@@ -233,7 +233,7 @@ async function createMessageObject(replyMessage) {
 
   }
 
-  if (replyMessage.audio) {
+  if (replyMessage.audio && !replyMessage.document) {
 
     messageObj.audio = await encode();
 
