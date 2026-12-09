@@ -315,3 +315,7 @@ Merged upstream 7.5.10: bot images and scheduled media use account-scoped databa
 ### Upstream maintenance · 10.2.2
 
 Merged upstream 7.5.11: media sent as documents is recognized by type, scheduled documents keep their document format, music identification guards oversized audio documents, and WhatsApp version resolution has a live-web fallback. Amsoulness presentation, private workspace, session and host deployers remain intact. The cancelled response-speed changes are not included.
+
+### Upstream maintenance · 10.2.3
+
+Reviewed upstream commit 3d0ee7a upgrades the bot runtime to Baileys 7.2.0 and adapts authentication key storage, message caching, edits, call handling, protocol extensions and pairing rate-limit handling to that release. Amsoulness presentation, workspace and independent session/deployment service are preserved. Existing session codes remain backward compatible.
