@@ -282,6 +282,8 @@ Normal message helpers receive the shared presentation. Plugin authors can send 
 
 ## Support and license
 
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/amsoulness)
+
 [Wiki](https://github.com/amsoulness/amsoulness-md/wiki) · [Issues](https://github.com/amsoulness/amsoulness-md/issues) · [Website](https://aslns.online). Include the running version and a redacted description of the issue.
 
 This software uses unofficial WhatsApp Web methods and may result in account restrictions or bans. It is not affiliated with or endorsed by WhatsApp. Use only accounts and groups you are authorized to manage.
