@@ -1,5 +1,6 @@
 # Amsoulness / ASLNS
 
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/amsoulness)
 **Your WhatsApp, reimagined.** A full WhatsApp bot for media, groups, automation, games and your private personal workspace.
 
 <p align="center"><a href="https://aslns.online/session"><img src="plugins/utils/images/default.png" alt="Amsoulness — make it yours" width="800" /></a></p>
@@ -282,7 +283,6 @@ Normal message helpers receive the shared presentation. Plugin authors can send 
 
 ## Support and license
 
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/amsoulness)
 
 [Wiki](https://github.com/amsoulness/amsoulness-md/wiki) · [Issues](https://github.com/amsoulness/amsoulness-md/issues) · [Website](https://aslns.online). Include the running version and a redacted description of the issue.
 
