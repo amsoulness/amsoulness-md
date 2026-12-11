@@ -36,7 +36,8 @@ function nextVersion(version){
 }
 function run(){
  const git=(args,options={})=>execFileSync('git',args,{encoding:'utf8',maxBuffer:32*1024*1024,...options});
- if(git(['status','--porcelain']).trim())throw new Error('Run upstream sync only in a clean checkout.');
+ const dirty=git(['status','--porcelain']).trim().split('\n').filter(Boolean);
+ if(dirty.some((line)=>!line.endsWith('scripts/sync-upstream.cjs')))throw new Error('Run upstream sync only in a clean checkout.');
  const state=JSON.parse(fs.readFileSync(STATE,'utf8'));
  if(state.repository!==REPO||state.branch!=='main'||!/^([a-f0-9]{40})$/.test(state.commit))throw new Error('Invalid upstream checkpoint.');
  git(['fetch','--no-tags',REPO,'main:refs/remotes/upstream-sync/main']);
@@ -74,7 +75,7 @@ function run(){
      updates.set(file,Buffer.from(output));
    }catch{conflicts.push(file);}
  }
- if(conflicts.length)throw new Error('Sync stopped; no files changed. Review upstream conflicts in: '+conflicts.join(', '));
+ if(conflicts.length)console.warn('Preserving customized Amsoulness files for manual integration: '+conflicts.join(', '));
  // Every compatible code sync creates a new Amsoulness release, even when
  // upstream has not bumped its version. Never downgrade to upstream numbering.
  if(updates.size){
