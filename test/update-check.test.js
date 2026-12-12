@@ -11,7 +11,7 @@ test('environment key and non-Render checks remain unscoped',async()=>{
 });
 test('announcing an update does not suppress later automatic attempts',async()=>{
  const source=fs.readFileSync('core/schedulers.js','utf8');const code=source.slice(source.indexOf('async function checkUpdates()'),source.indexOf('async function sendOfflinePresence'));
- let enabled=false,attempts=0,notifications=0;const sandbox={updaterNotified:null,isAutoUpdating:false,localPackageJson:{version:'7.4.7'},updater:{getRemoteVersion:async()=> '7.4.8',isGitRepo:async()=>false},isNewerVersion:()=>true,detectPlatform:()=> 'render',supportsAutoUpdate:()=> enabled,deploysOnRender:()=>true,performAutoUpdate:async()=>{attempts++;return false},notifyOwners:async()=>{notifications++},config:{HANDLERS:'.'},console};
+ let enabled=false,attempts=0,notifications=0;const sandbox={updaterNotified:null,replacingFiles:false,renderDeployStarted:false,localPackageJson:{version:'7.4.7'},updater:{getRemoteVersion:async()=> '7.4.8',isGitRepo:async()=>false},isNewerVersion:()=>true,detectPlatform:()=> 'render',supportsAutoUpdate:()=> enabled,deploysOnRender:()=>true,performAutoUpdate:async()=>{attempts++;return false},notifyOwners:async()=>{notifications++},config:{HANDLERS:'.'},console};
  vm.createContext(sandbox);vm.runInContext(code+';globalThis.check=checkUpdates;',sandbox);
  await sandbox.check();enabled=true;await sandbox.check();await sandbox.check();
  assert.equal(notifications,1);assert.equal(attempts,2);
