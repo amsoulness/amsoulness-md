@@ -303,7 +303,7 @@ class Message extends Base {
           statusAttributions: [{ type: 10 }],
           statusAudienceMetadata: {
             audienceType: 2,
-            listName: closeFriends.name || (config.BOT_INFO || "").split(";")[0] || "Raganork",
+            listName: closeFriends.name || (config.BOT_INFO || "").split(";")[0] || "Amsoulness",
             listEmoji: closeFriends.emoji || "\u26A1",
           },
         };

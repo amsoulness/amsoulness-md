@@ -1,20 +1,20 @@
 <div align="center">
 
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-D6B26E?style=for-the-badge&labelColor=0C0C10&logo=buy-me-a-coffee&logoColor=D6B26E)](https://buymeacoffee.com/amsoulness)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-B9D2B5?style=for-the-badge&labelColor=101B18&logo=buy-me-a-coffee&logoColor=B9D2B5)](https://buymeacoffee.com/amsoulness)
 
 <br/><br/>
 
-<!-- Animated /session Obsidian + Champagne Gold Hero -->
+<!-- Animated /session artwork in the ASLNS forest-green and sage palette -->
 <img src="assets/amsoulness-md-hero.svg" alt="AMSOULNESS // ASLNS MD" width="100%" />
 
 <br/>
 
 <p><strong>Your WhatsApp, reimagined.</strong> A full WhatsApp bot for media, groups, automation, games and your private personal workspace.</p>
 
-<a href="https://www.aslns.online/session"><img src="https://img.shields.io/badge/Get_a_session-Session_Studio-D6B26E?style=for-the-badge&labelColor=0C0C10&logoColor=D6B26E" alt="Get a session" /></a>
-<a href="https://www.aslns.online/session/deploy"><img src="https://img.shields.io/badge/Deploy-Hub-0C0C10?style=for-the-badge&logoColor=F4F1EA" alt="Deploy" /></a>
-<a href="https://www.aslns.online/session/plugins"><img src="https://img.shields.io/badge/Plugins-Directory-D6B26E?style=for-the-badge&labelColor=0C0C10&logoColor=D6B26E" alt="Plugins" /></a>
-<a href="https://www.aslns.online/"><img src="https://img.shields.io/badge/Website-aslns.online-0C0C10?style=for-the-badge&logoColor=F4F1EA" alt="Website" /></a>
+<a href="https://www.aslns.online/session"><img src="https://img.shields.io/badge/Get_a_session-Session_Studio-B9D2B5?style=for-the-badge&labelColor=101B18&logoColor=B9D2B5" alt="Get a session" /></a>
+<a href="https://www.aslns.online/session/deploy"><img src="https://img.shields.io/badge/Deploy-Hub-101B18?style=for-the-badge&logoColor=F4F2E9" alt="Deploy" /></a>
+<a href="https://www.aslns.online/session/plugins"><img src="https://img.shields.io/badge/Plugins-Directory-B9D2B5?style=for-the-badge&labelColor=101B18&logoColor=B9D2B5" alt="Plugins" /></a>
+<a href="https://www.aslns.online/"><img src="https://img.shields.io/badge/Website-aslns.online-101B18?style=for-the-badge&logoColor=F4F2E9" alt="Website" /></a>
 
 <br/><br/>
 
@@ -29,11 +29,11 @@
 <!-- Animated Divider -->
 <img src="assets/amsoulness-md-divider.svg" alt="Animated Divider" width="100%" />
 
-## `01 // AMSoulness 9.2 — ONE CONVERSATION DESIGN`
+## `01 // AMSoulness 10.2.7 — ONE CONVERSATION DESIGN`
 
 The shared ASLNS presentation system covers bot-authored text, edited messages, media captions, native buttons, lists, plain-text fallbacks, directly relayed message envelopes and automatic replies. Startup messages, updates, preferences, status, reminders and workspace commands use the same identity.
 
-Forwarded content, user-authored custom alive/broadcast text, rich HTML app payloads, file contents, reaction/delete packets and status/channel posts retain their authored content. Button actions, copy codes, mentions, message IDs and quoted content stay intact. WhatsApp controls native fonts and control appearance; Amsoulness uses supported formatting and its own violet/cyan artwork. Interactive rendering varies by client and can fall back to text.
+Forwarded content, user-authored custom alive/broadcast text, rich HTML app payloads, file contents, reaction/delete packets and status/channel posts retain their authored content. Button actions, copy codes, mentions, message IDs and quoted content stay intact. WhatsApp controls native fonts and control appearance; Amsoulness uses supported formatting and its own sage, forest-green and warm-ivory artwork. Interactive rendering varies by client and can fall back to text.
 
 ---
 
@@ -336,6 +336,10 @@ Normal message helpers receive the shared presentation. Plugin authors can send 
 This software uses unofficial WhatsApp Web methods and may result in account restrictions or bans. It is not affiliated with or endorsed by WhatsApp. Use only accounts and groups you are authorized to manage.
 
 The [LICENSE](LICENSE) is unchanged. The retained [NOTICE](NOTICE) contains copyright and attribution terms. Amsoulness modifications are documented above.
+
+### ASLNS Session Studio · 10.2.7
+
+Command lists now identify access levels and show syntax and notes with clearer labels. Detailed guides include reviewed argument hints for common commands. The repository artwork and documentation now follow the ASLNS website’s forest-green, sage and warm-ivory palette. The Amsoulness version advances independently; no upstream changes were needed for this presentation release.
 
 ### Upstream maintenance · 9.3.1
 

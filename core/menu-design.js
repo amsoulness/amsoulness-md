@@ -38,13 +38,18 @@ function paginate(text, limit=8000) {
   if(page)pages.push(page);
   return pages;
 }
+function accessBadge(cmd) {
+  if (cmd.fromMe) return 'Owner / Sudo';
+  if (cmd.adminOnly) return 'Admin / Owner';
+  return 'Permitted users';
+}
 function formatList(groups,prefix,query='') {
   const search=clean(query).toLowerCase();
   if(!search){return ['*ASLNS / EXPLORE*\n_Choose a category. Keep the chat clear._\n\n'+groups.map((g,i)=>`*${categoryIcons[g.key]||'📂'} ${String(i+1).padStart(2,'0')} / ${g.label}*\n${g.commands.length} commands · ${prefix}list ${g.key}`).join('\n\n')+`\n\n${prefix}list all — full directory\n${prefix}help <word> — search by purpose`];}
   const selected=search==='all'?groups:groups.filter(g=>g.key.toLowerCase()===search||g.label.toLowerCase()===search);
   if(!selected.length)return [`*ASLNS / FIND YOUR WAY*\n\nNo category matches “${clean(query)}”.\nAvailable: ${groups.map(g=>g.key).join(', ')}\n\nTry ${prefix}help ${clean(query)} to search commands.`];
   const lines=['*ASLNS / COMMANDS*','_Less searching. More doing._'];
-  for(const g of selected){lines.push('',`*${categoryIcons[g.key]||'📂'} ${g.label.toUpperCase()}*`);for(const [index,c] of g.commands.entries()){lines.push('',`◇ ${String(index+1).padStart(2,'0')}  *${prefix}${c.name}*`);if(c.desc)lines.push(String(c.desc));if(c.usage)lines.push(`⌨️ Try · ${usageOf(c,prefix)}`);if(c.warn)lines.push(`📌 Before you start · ${c.warn}`);lines.push(`_📖 Step-by-step · ${prefix}help ${c.name}_`);}}
+  for(const g of selected){lines.push('',`*${categoryIcons[g.key]||'📂'} ${g.label.toUpperCase()}*`);for(const [index,c] of g.commands.entries()){lines.push('',`◇ ${String(index+1).padStart(2,'0')}  *${prefix}${c.name}* · _${accessBadge(c)}_`);if(c.desc)lines.push(String(c.desc));if(c.usage)lines.push(`⌨️ Syntax · ${usageOf(c,prefix)}`);if(c.warn)lines.push(`📌 Note · ${c.warn}`);lines.push(`_📖 Guide · ${prefix}help ${c.name}_`);}}
   lines.push('',`${prefix}help <command> — closer look`,`${prefix}menu — back to launch`);
   const pages=paginate(lines.join('\n'));
   return pages.map((page,i)=>pages.length>1?page+`\n\n_${i+1} / ${pages.length}_`:page);
@@ -82,6 +87,7 @@ function formatHelp(groups,prefix,query=''){
   const examples=guide.examples?.map(substitute)||[];
   const access=guide.self?'Only your linked account in Message yourself.':exact.fromMe?'Owner or authorized sudo users under the current bot access mode.':exact.adminOnly?'Owner, or group admins when admin access is enabled for that group.':'Users allowed by the current bot access mode.';
   const lines=['*ASLNS / COMMAND GUIDE*',`_${exact.category} · ${prefix}${exact.name}_`,'', '*WHAT IT DOES 🎯*',exact.desc||'This plugin did not publish a description.','', '*HOW TO USE 🪄*',...steps.map((step,i)=>`🔹 ${String(i+1).padStart(2,'0')} › ${substitute(step)}`),'', '*SYNTAX ⌨️*',usageOf(exact,prefix)];
+  if(guide.args?.length)lines.push('', '*ARGUMENTS 🧩*',...guide.args.map(a=>'• '+substitute(a)));
   if(examples.length)lines.push('', '*EXAMPLES 💡*',...examples.map(example=>'`'+example+'`'));
   if(exact.publishedHelp?.length)lines.push('', '*FROM THE PLUGIN GUIDE 📚*',...exact.publishedHelp.map(text=>substitute(text).replace(/(^|\n)[.!#/$](?=[a-z])/gi,(_,lead)=>lead+prefix)));
   lines.push('', '*WHERE & ACCESS 🔐*',access);
@@ -90,7 +96,7 @@ function formatHelp(groups,prefix,query=''){
   const notes=[exact.warn,guide.note].filter(Boolean).map(substitute);
   if(notes.length)lines.push('', '*BEFORE YOU START 📌*',...notes.map(note=>'• '+note));
   lines.push('', `_${prefix}list — browse · ${prefix}menu — launch_`);
-  return lines.join('\n').replace(/\n\n(?=\*(?:WHAT|HOW|SYNTAX|EXAMPLES|FROM|WHERE|BEFORE))/g,'\n\n──────────────\n');
+  return lines.join('\n').replace(/\n\n(?=\*(?:WHAT|HOW|SYNTAX|ARGUMENTS|EXAMPLES|FROM|WHERE|BEFORE))/g,'\n\n──────────────\n');
  }
  const found=all.filter(c=>[c.name,c.desc,c.category].join(' ').toLowerCase().includes(word));
  return `*ASLNS / DISCOVER*\n\n${found.length?found.length+' matches for':'No matches for'} “${clean(query)}”\n\n`+(found.length?found.slice(0,15).map(c=>`*${prefix}${c.name}* · ${c.category}\n${String(c.desc||'').slice(0,150)}`).join('\n\n'):`Try a shorter word, or ${prefix}list.`)+(found.length>15?'\n\nShowing the first 15. Use a more specific search.':'');

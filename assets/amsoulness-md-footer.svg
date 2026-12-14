@@ -1,9 +1,9 @@
 <svg width="980" height="114" viewBox="0 0 980 114" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Amsoulness / ASLNS Footer">
-  <rect x="0" y="0" width="980" height="114" rx="14" fill="#09090D" stroke="#D6B26E" stroke-width="1.5"/>
-  <line x1="80" y1="86" x2="900" y2="86" stroke="#D6B26E" stroke-width="2"/>
-  <circle cx="80" cy="86" r="4" fill="#E02D3C">
+  <rect x="0" y="0" width="980" height="114" rx="14" fill="#101B18" stroke="#B9D2B5" stroke-width="1.5"/>
+  <line x1="80" y1="86" x2="900" y2="86" stroke="#B9D2B5" stroke-width="2"/>
+  <circle cx="80" cy="86" r="4" fill="#456E50">
     <animate attributeName="cx" values="80;900;80" dur="5s" repeatCount="indefinite"/>
   </circle>
-  <text x="490" y="40" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="900" letter-spacing="2" fill="#F4F1EA">AMSOULNESS // ASLNS MD • YOUR WHATSAPP, REIMAGINED ✦</text>
-  <text x="490" y="64" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="12" fill="#D6B26E">https://www.aslns.online/ • github.com/amsoulness/amsoulness-md • buymeacoffee.com/amsoulness</text>
+  <text x="490" y="40" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="900" letter-spacing="2" fill="#F4F2E9">AMSOULNESS // ASLNS MD • YOUR WHATSAPP, REIMAGINED ✦</text>
+  <text x="490" y="64" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="12" fill="#B9D2B5">https://www.aslns.online/ • github.com/amsoulness/amsoulness-md • buymeacoffee.com/amsoulness</text>
 </svg>

@@ -400,7 +400,7 @@
     },
     "greetings": {
       "WELCOME_DESC": "Définit le message de bienvenue. Sans argument, affiche le message actuel.",
-      "NOT_SET_WELCOME": "_Aucun message de bienvenue défini ! Consulte le wiki : https://github.com/souravkl11/raganork-md/wiki/Welcome_",
+      "NOT_SET_WELCOME": "_Aucun message de bienvenue défini ! Consulte le wiki : https://github.com/amsoulness/amsoulness-md/wiki/Welcome_",
       "WELCOME_ALREADY_SETTED": "_Déjà défini !_\n",
       "NEED_WELCOME_TEXT": "_Indique un message._",
       "WELCOME_DELETED": "_Message de bienvenue désactivé !_",

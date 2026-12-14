@@ -1,44 +1,44 @@
 <svg width="980" height="250" viewBox="0 0 980 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AMSOULNESS // ASLNS MD">
-  <rect x="0" y="0" width="980" height="250" rx="16" fill="#08080D" stroke="#D6B26E" stroke-width="2"/>
-  <path d="M18 40 V18 H40" fill="none" stroke="#D6B26E" stroke-width="2"/>
-  <path d="M940 18 H962 V40" fill="none" stroke="#D6B26E" stroke-width="2"/>
-  <path d="M18 210 V232 H40" fill="none" stroke="#D6B26E" stroke-width="2"/>
-  <path d="M940 232 H962 V210" fill="none" stroke="#D6B26E" stroke-width="2"/>
+  <rect x="0" y="0" width="980" height="250" rx="16" fill="#08110F" stroke="#B9D2B5" stroke-width="2"/>
+  <path d="M18 40 V18 H40" fill="none" stroke="#B9D2B5" stroke-width="2"/>
+  <path d="M940 18 H962 V40" fill="none" stroke="#B9D2B5" stroke-width="2"/>
+  <path d="M18 210 V232 H40" fill="none" stroke="#B9D2B5" stroke-width="2"/>
+  <path d="M940 232 H962 V210" fill="none" stroke="#B9D2B5" stroke-width="2"/>
 
   <g transform="translate(130, 125)">
-    <circle r="68" fill="none" stroke="#D6B26E" stroke-width="1.5" stroke-dasharray="5 6">
+    <circle r="68" fill="none" stroke="#B9D2B5" stroke-width="1.5" stroke-dasharray="5 6">
       <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="22s" repeatCount="indefinite"/>
     </circle>
-    <circle r="48" fill="none" stroke="#4F8CFF" stroke-width="1.5" stroke-dasharray="12 8">
+    <circle r="48" fill="none" stroke="#A9C9AD" stroke-width="1.5" stroke-dasharray="12 8">
       <animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="12s" repeatCount="indefinite"/>
     </circle>
-    <polygon points="0,-18 18,0 0,18 -18,0" fill="#12101A" stroke="#D6B26E" stroke-width="2">
+    <polygon points="0,-18 18,0 0,18 -18,0" fill="#18221D" stroke="#B9D2B5" stroke-width="2">
       <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="9s" repeatCount="indefinite"/>
     </polygon>
-    <circle r="5.5" fill="#D6B26E">
+    <circle r="5.5" fill="#B9D2B5">
       <animate attributeName="r" values="4;7;4" dur="1.8s" repeatCount="indefinite"/>
     </circle>
   </g>
 
-  <text x="236" y="76" font-family="Arial, Helvetica, sans-serif" font-size="34" font-weight="900" letter-spacing="3" fill="#F4F1EA">AMSOULNESS // ASLNS MD</text>
-  <text x="238" y="106" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" letter-spacing="1.4" fill="#D6B26E">WHATSAPP BOT FRAMEWORK • SESSION STUDIO • WORKSPACE • BAILEYS</text>
-  <text x="238" y="132" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="12" fill="#E2DDD3">https://www.aslns.online/session | NODE 24.15+ / 26+ | RELEASE 10.2.3</text>
+  <text x="236" y="76" font-family="Arial, Helvetica, sans-serif" font-size="34" font-weight="900" letter-spacing="3" fill="#F4F2E9">AMSOULNESS // ASLNS MD</text>
+  <text x="238" y="106" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" letter-spacing="1.4" fill="#B9D2B5">WHATSAPP BOT FRAMEWORK • SESSION STUDIO • WORKSPACE • BAILEYS</text>
+  <text x="238" y="132" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="12" fill="#F4F2E9">https://www.aslns.online/session | NODE 24.15+ / 26+ | RELEASE 10.2.7</text>
 
-  <rect x="238" y="150" width="215" height="26" rx="13" fill="#111018" stroke="#2DD4A0" stroke-width="1.5"/>
-  <circle cx="254" cy="163" r="4.5" fill="#2DD4A0">
+  <rect x="238" y="150" width="215" height="26" rx="13" fill="#101B18" stroke="#A9C9AD" stroke-width="1.5"/>
+  <circle cx="254" cy="163" r="4.5" fill="#A9C9AD">
     <animate attributeName="r" values="3;5.5;3" dur="1.5s" repeatCount="indefinite"/>
   </circle>
-  <text x="268" y="167" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#F4F1EA">SESSION &amp; DEPLOY // LIVE</text>
+  <text x="268" y="167" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#F4F2E9">SESSION &amp; DEPLOY // LIVE</text>
 
-  <rect x="465" y="150" width="225" height="26" rx="13" fill="#111018" stroke="#D6B26E" stroke-width="1.5"/>
-  <text x="479" y="167" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11" fill="#D6B26E">WORKSPACE • PLUGINS • RELEASES</text>
+  <rect x="465" y="150" width="225" height="26" rx="13" fill="#101B18" stroke="#B9D2B5" stroke-width="1.5"/>
+  <text x="479" y="167" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11" fill="#B9D2B5">WORKSPACE • PLUGINS • RELEASES</text>
 
   <rect x="238" y="190" width="580" height="3" rx="1.5" fill="#26221C"/>
-  <rect x="238" y="189" width="150" height="5" rx="2.5" fill="#D6B26E">
+  <rect x="238" y="189" width="150" height="5" rx="2.5" fill="#B9D2B5">
     <animate attributeName="x" values="238;668;238" dur="4s" repeatCount="indefinite"/>
   </rect>
 
-  <g transform="translate(848, 56)" fill="#D6B26E">
+  <g transform="translate(848, 56)" fill="#B9D2B5">
     <rect x="0" y="30" width="6" height="76" rx="3">
       <animate attributeName="height" values="24;104;36;86;24" dur="1.6s" repeatCount="indefinite"/>
       <animate attributeName="y" values="64;14;54;24;64" dur="1.6s" repeatCount="indefinite"/>
