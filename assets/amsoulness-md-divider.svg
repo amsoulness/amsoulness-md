@@ -1,0 +1,10 @@
+<svg width="980" height="36" viewBox="0 0 980 36" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">
+  <line x1="20" y1="18" x2="960" y2="18" stroke="#D6B26E" stroke-width="2"/>
+  <circle cx="490" cy="18" r="7" fill="none" stroke="#E02D3C" stroke-width="2">
+    <animate attributeName="r" values="4;10;4" dur="2s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="490" cy="18" r="3.5" fill="#D6B26E"/>
+  <circle cx="40" cy="18" r="4" fill="#2DD4A0">
+    <animate attributeName="cx" values="40;940;40" dur="6s" repeatCount="indefinite"/>
+  </circle>
+</svg>
