@@ -1,6 +1,6 @@
 <div align="center">
 
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-B9D2B5?style=for-the-badge&labelColor=101B18&logo=buy-me-a-coffee&logoColor=B9D2B5)](https://buymeacoffee.com/amsoulness)
+[![Buy Me a Shake](https://img.shields.io/badge/Buy%20Me%20a%20Shake-support-B9D2B5?style=for-the-badge&labelColor=101B18)](https://www.aslns.online/buymeashake)
 
 <br/><br/>
 
