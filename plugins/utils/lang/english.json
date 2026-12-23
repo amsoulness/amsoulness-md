@@ -1,5 +1,22 @@
 {
   "STRINGS": {
+    "guards": {
+      "SPAM_BLOCKED": "_Spam detected, you have been blocked!_",
+      "SPAM_REPORT": "_*=== Spam block report ===*_\n\n_User:_ @{}\n_MessageType: {}_\n_Time: {}_",
+      "SPAM_KICKED": "_Spam detected! @{} kicked!_",
+      "SPAM_KICK_FAILED": "_Spam detected! Could not remove @{}._",
+      "SPAM_ADMIN": "_Spam detected! @{} is an admin!_",
+      "BOT_DETECTED": "_Bot detected!_",
+      "COMMAND_DISABLED": "_The command you are trying to execute is currently disabled by owner!_"
+    },
+    "antidelete": {
+      "TITLE": "Anti-delete 🛡️",
+      "STATUS": "Status",
+      "CHAT": "Chat: {}",
+      "SENDER": "Sender: {}",
+      "SENT": "Sent: {}",
+      "FAILED": "_Anti-delete 🛡️: a message was deleted but could not be recovered_\n\n{}\n_Reason: {}_"
+    },
     "converters": {
       "STICKER_DESC": "Creates stickers. Reply to media.",
       "STICKER_NEED_REPLY": "Choose your canvas: reply to a photo or short video.",
@@ -1631,8 +1648,8 @@
       "NONE_ACTIVE": "_No call in progress._",
       "HUNG_UP": "_Hung up {} call(s)._",
       "VOICEMAIL_DESC": "Let the bot answer calls you miss and send you the recording",
-      "VOICEMAIL_USAGE": ".voicemail on/off\n.voicemail delay <seconds>\n.voicemail time <seconds>\n.voicemail greeting <text>\n.voicemail greeting (reply to an audio)\n.voicemail greeting off\n.voicemail ai on/off\n.voicemail note <text>",
-      "VOICEMAIL_HELP": "*📞 Voicemail*\n\nWhen a call isn't picked up, the bot answers, plays a greeting and a beep, records the caller and sends the recording to your own chat.\n\n• `{p}voicemail on` / `off`\n• `{p}voicemail delay <seconds>` - ring time before answering\n• `{p}voicemail time <seconds>` - longest recording\n• `{p}voicemail greeting <text>` (or reply to an audio)\n• `{p}voicemail greeting off` - default greeting\n• `{p}voicemail ai on` / `off` - a Gemini assistant talks to the caller\n• `{p}voicemail note <instructions>` - how the assistant should answer\n\n*Status:* {}\n*Delay:* {}s\n*Max recording:* {}s\n*Greeting:* {}\n*AI screening:* {}",
+      "VOICEMAIL_USAGE": ".voicemail on/off\n.voicemail delay <seconds>\n.voicemail time <seconds>\n.voicemail greeting <text>\n.voicemail greeting (reply to an audio)\n.voicemail greeting off\n.voicemail ai on/off\n.voicemail note <text>\n.voicemail exclude/include <number>\n.voicemail exclude list",
+      "VOICEMAIL_HELP": "*📞 Voicemail*\n\nWhen a call isn't picked up, the bot answers, plays a greeting and a beep, records the caller and sends the recording to your own chat.\n\n• `{p}voicemail on` / `off`\n• `{p}voicemail delay <seconds>` - ring time before answering\n• `{p}voicemail time <seconds>` - longest recording\n• `{p}voicemail greeting <text>` (or reply to an audio)\n• `{p}voicemail greeting off` - default greeting\n• `{p}voicemail ai on` / `off` - a Gemini assistant talks to the caller\n• `{p}voicemail note <instructions>` - how the assistant should answer\n• `{p}voicemail exclude <number>` - voicemail never answers this person\n• `{p}voicemail exclude list` - show excluded people\n• `{p}voicemail include <number>` - undo it (`all` for everyone)\n\n*Status:* {}\n*Delay:* {}s\n*Max recording:* {}s\n*Greeting:* {}\n*AI screening:* {}\n*Excluded people:* {}",
       "ENABLED": "✅ Enabled",
       "DISABLED": "❌ Disabled",
       "VOICEMAIL_ON": "*✅ Voicemail enabled*\n\nCalls you don't pick up will be answered by the bot.",
@@ -1658,6 +1675,14 @@
       "VOICEMAIL_NOTE_EMPTY": "_No instructions set. Add them with {p}voicemail note <instructions>_",
       "VOICEMAIL_NOTE_SET": "_The assistant's note is updated._",
       "VOICEMAIL_NOTE_CLEARED": "_The assistant's note is removed._",
+      "VOICEMAIL_EXCLUDED": "_Voicemail won't answer calls from {}._",
+      "VOICEMAIL_ALREADY_EXCLUDED": "_{} is already excluded from voicemail._",
+      "VOICEMAIL_INCLUDED": "_Voicemail can answer calls from {} again._",
+      "VOICEMAIL_NOT_EXCLUDED": "_{} is not excluded from voicemail._",
+      "VOICEMAIL_INCLUDED_ALL": "_No one is excluded from voicemail anymore._",
+      "VOICEMAIL_EXCLUDE_EMPTY": "_No one is excluded from voicemail._",
+      "VOICEMAIL_EXCLUDE_LIST": "*Excluded from voicemail*\n\n{}",
+      "VOICEMAIL_EXCLUDE_WHO": "_Give a number with its country code, mention or reply to someone, or use this in their chat. Example: {p}voicemail exclude 919876543210_",
       "SCREEN_LIVE": "*📞 Screening a call from {}…*",
       "SCREEN_REPORT": "*📞 Screened call from {}* ({}s)",
       "SCREEN_DETAILS": "*Caller:* {}\n*Reason:* {}",
@@ -1668,23 +1693,6 @@
       "VOICEMAIL_GREETING_AUDIO": "your audio",
       "VOICEMAIL_GREETING": "Hi, I can't take your call right now. Please leave a message after the beep.",
       "VOICEMAIL_FROM": "📞 *Voicemail from {}* ({}s)"
-    },
-    "guards": {
-      "SPAM_BLOCKED": "_Spam detected, you have been blocked!_",
-      "SPAM_REPORT": "_*=== Spam block report ===*_\n\n_User:_ @{}\n_MessageType: {}_\n_Time: {}_",
-      "SPAM_KICKED": "_Spam detected! @{} kicked!_",
-      "SPAM_KICK_FAILED": "_Spam detected! Could not remove @{}._",
-      "SPAM_ADMIN": "_Spam detected! @{} is an admin!_",
-      "BOT_DETECTED": "_Bot detected!_",
-      "COMMAND_DISABLED": "_The command you are trying to execute is currently disabled by owner!_"
-    },
-    "antidelete": {
-      "TITLE": "Anti-delete 🛡️",
-      "STATUS": "Status",
-      "CHAT": "Chat: {}",
-      "SENDER": "Sender: {}",
-      "SENT": "Sent: {}",
-      "FAILED": "_Anti-delete 🛡️: a message was deleted but could not be recovered_\n\n{}\n_Reason: {}_"
     }
   }
 }

@@ -1,5 +1,22 @@
 {
   "STRINGS": {
+    "guards": {
+      "SPAM_BLOCKED": "_Spam kandethi, ningale block cheythu!_",
+      "SPAM_REPORT": "_*=== Spam block report ===*_\n\n_User:_ @{}\n_Message type: {}_\n_Time: {}_",
+      "SPAM_KICKED": "_Spam kandethi! @{} ne kick cheythu!_",
+      "SPAM_KICK_FAILED": "_Spam kandethi! @{} ne remove cheyyan pattiyilla._",
+      "SPAM_ADMIN": "_Spam kandethi! @{} admin aanu!_",
+      "BOT_DETECTED": "_Bot kandethi!_",
+      "COMMAND_DISABLED": "_Ee command owner disable cheythirikkukayanu!_"
+    },
+    "antidelete": {
+      "TITLE": "Anti-delete 🛡️",
+      "STATUS": "Status",
+      "CHAT": "Chat: {}",
+      "SENDER": "Ayachathu: {}",
+      "SENT": "Ayacha samayam: {}",
+      "FAILED": "_Anti-delete 🛡️: oru message delete cheythu, pakshe recover cheyyan pattiyilla_\n\n{}\n_Karanam: {}_"
+    },
     "converters": {
       "STICKER_DESC": "Sticker create cheyyan",
       "STICKER_NEED_REPLY": "_Photo/video kk reply aayi ayakk!_",
@@ -1630,8 +1647,8 @@
       "NONE_ACTIVE": "_Ippo call onnum nadakkunnilla._",
       "HUNG_UP": "_{} call cut cheythu._",
       "VOICEMAIL_DESC": "Miss aaya calls bot edukkatte, recording ninakku ayakkatte",
-      "VOICEMAIL_USAGE": ".voicemail on/off\n.voicemail delay <seconds>\n.voicemail time <seconds>\n.voicemail greeting <text>\n.voicemail greeting (reply to an audio)\n.voicemail greeting off\n.voicemail ai on/off\n.voicemail note <text>",
-      "VOICEMAIL_HELP": "*📞 Voicemail*\n\nOru call aarum edukkathappol bot edukkum, greeting um beep um kelpikkum, vilichayale record cheythu ninte swantham chat ilekku ayakkum.\n\n• `{p}voicemail on` / `off`\n• `{p}voicemail delay <seconds>` - edukkunnathinu munpu ethra neram ring cheyyanam\n• `{p}voicemail time <seconds>` - ettavum neelamulla recording\n• `{p}voicemail greeting <text>` (allenkil oru audio reply cheyyuka)\n• `{p}voicemail greeting off` - default greeting\n• `{p}voicemail ai on` / `off` - Gemini assistant vilikkunnayalodu samsarikkum\n• `{p}voicemail note <instructions>` - assistant engane samsarikkanam\n\n*Status:* {}\n*Delay:* {}s\n*Max recording:* {}s\n*Greeting:* {}\n*AI screening:* {}",
+      "VOICEMAIL_USAGE": ".voicemail on/off\n.voicemail delay <seconds>\n.voicemail time <seconds>\n.voicemail greeting <text>\n.voicemail greeting (reply to an audio)\n.voicemail greeting off\n.voicemail ai on/off\n.voicemail note <text>\n.voicemail exclude/include <number>\n.voicemail exclude list",
+      "VOICEMAIL_HELP": "*📞 Voicemail*\n\nOru call aarum edukkathappol bot edukkum, greeting um beep um kelpikkum, vilichayale record cheythu ninte swantham chat ilekku ayakkum.\n\n• `{p}voicemail on` / `off`\n• `{p}voicemail delay <seconds>` - edukkunnathinu munpu ethra neram ring cheyyanam\n• `{p}voicemail time <seconds>` - ettavum neelamulla recording\n• `{p}voicemail greeting <text>` (allenkil oru audio reply cheyyuka)\n• `{p}voicemail greeting off` - default greeting\n• `{p}voicemail ai on` / `off` - Gemini assistant vilikkunnayalodu samsarikkum\n• `{p}voicemail note <instructions>` - assistant engane samsarikkanam\n• `{p}voicemail exclude <number>` - ee aalude call voicemail edukkilla\n• `{p}voicemail exclude list` - ozhivakkiyavare kaanikkum\n• `{p}voicemail include <number>` - thirichu cherkkan (ellavarkkum `all`)\n\n*Status:* {}\n*Delay:* {}s\n*Max recording:* {}s\n*Greeting:* {}\n*AI screening:* {}\n*Ozhivakkiyavar:* {}",
       "ENABLED": "✅ On",
       "DISABLED": "❌ Off",
       "VOICEMAIL_ON": "*✅ Voicemail on aayi*\n\nNee edukkatha calls bot edukkum.",
@@ -1657,6 +1674,14 @@
       "VOICEMAIL_NOTE_EMPTY": "_Instructions onnum set cheythittilla. {p}voicemail note <instructions> vachu cherkkuka_",
       "VOICEMAIL_NOTE_SET": "_Assistant-nte note update aayi._",
       "VOICEMAIL_NOTE_CLEARED": "_Assistant-nte note kalanju._",
+      "VOICEMAIL_EXCLUDED": "_{} vilichal voicemail edukkilla._",
+      "VOICEMAIL_ALREADY_EXCLUDED": "_{} ne voicemail-il ninnu nerathe ozhivakkiyathanu._",
+      "VOICEMAIL_INCLUDED": "_{} vilichal voicemail ini edukkum._",
+      "VOICEMAIL_NOT_EXCLUDED": "_{} ne voicemail-il ninnu ozhivakkiyittilla._",
+      "VOICEMAIL_INCLUDED_ALL": "_Voicemail-il ninnu ozhivakkiya ellavareyum thirichu cherthu._",
+      "VOICEMAIL_EXCLUDE_EMPTY": "_Voicemail-il ninnu aareyum ozhivakkiyittilla._",
+      "VOICEMAIL_EXCLUDE_LIST": "*Voicemail-il ninnu ozhivakkiyavar*\n\n{}",
+      "VOICEMAIL_EXCLUDE_WHO": "_Country code ulla number tharuka, aareyenkilum mention/reply cheyyuka, allenkil avarude chat-il upayogikkuka. Example: {p}voicemail exclude 919876543210_",
       "SCREEN_LIVE": "*📞 {} vilikkunna call screen cheyyunnu…*",
       "SCREEN_REPORT": "*📞 {} vilicha screened call* ({}s)",
       "SCREEN_DETAILS": "*Caller:* {}\n*Karyam:* {}",
@@ -1667,23 +1692,6 @@
       "VOICEMAIL_GREETING_AUDIO": "ninte audio",
       "VOICEMAIL_GREETING": "Hi, I can't take your call right now. Please leave a message after the beep.",
       "VOICEMAIL_FROM": "📞 *{} il ninnu voicemail* ({}s)"
-    },
-    "guards": {
-      "SPAM_BLOCKED": "_Spam kandethi, ningale block cheythu!_",
-      "SPAM_REPORT": "_*=== Spam block report ===*_\n\n_User:_ @{}\n_Message type: {}_\n_Time: {}_",
-      "SPAM_KICKED": "_Spam kandethi! @{} ne kick cheythu!_",
-      "SPAM_KICK_FAILED": "_Spam kandethi! @{} ne remove cheyyan pattiyilla._",
-      "SPAM_ADMIN": "_Spam kandethi! @{} admin aanu!_",
-      "BOT_DETECTED": "_Bot kandethi!_",
-      "COMMAND_DISABLED": "_Ee command owner disable cheythirikkukayanu!_"
-    },
-    "antidelete": {
-      "TITLE": "Anti-delete 🛡️",
-      "STATUS": "Status",
-      "CHAT": "Chat: {}",
-      "SENDER": "Ayachathu: {}",
-      "SENT": "Ayacha samayam: {}",
-      "FAILED": "_Anti-delete 🛡️: oru message delete cheythu, pakshe recover cheyyan pattiyilla_\n\n{}\n_Karanam: {}_"
     }
   }
 }

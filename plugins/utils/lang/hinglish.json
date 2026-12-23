@@ -1,5 +1,22 @@
 {
   "STRINGS": {
+    "guards": {
+      "SPAM_BLOCKED": "_Spam mila, aapko block kar diya gaya hai!_",
+      "SPAM_REPORT": "_*=== Spam block report ===*_\n\n_User:_ @{}\n_Message type: {}_\n_Time: {}_",
+      "SPAM_KICKED": "_Spam mila! @{} ko kick kar diya!_",
+      "SPAM_KICK_FAILED": "_Spam mila! @{} ko remove nahi kar paya._",
+      "SPAM_ADMIN": "_Spam mila! @{} admin hai!_",
+      "BOT_DETECTED": "_Bot mila!_",
+      "COMMAND_DISABLED": "_Jo command aap chala rahe hain, use owner ne disable kiya hai!_"
+    },
+    "antidelete": {
+      "TITLE": "Anti-delete 🛡️",
+      "STATUS": "Status",
+      "CHAT": "Chat: {}",
+      "SENDER": "Bhejne wala: {}",
+      "SENT": "Bheja gaya: {}",
+      "FAILED": "_Anti-delete 🛡️: ek message delete hua, lekin recover nahi ho paya_\n\n{}\n_Wajah: {}_"
+    },
     "converters": {
       "STICKER_DESC": "Stickers banata hai. Media pe reply karo.",
       "STICKER_NEED_REPLY": "_Ek photo ya chhote video pe reply karo!_",
@@ -1629,8 +1646,8 @@
       "NONE_ACTIVE": "_Koi call chal nahi raha._",
       "HUNG_UP": "_{} call kaat diye._",
       "VOICEMAIL_DESC": "Miss hue calls bot uthaye aur recording tumhe bheje",
-      "VOICEMAIL_USAGE": ".voicemail on/off\n.voicemail delay <seconds>\n.voicemail time <seconds>\n.voicemail greeting <text>\n.voicemail greeting (reply to an audio)\n.voicemail greeting off\n.voicemail ai on/off\n.voicemail note <text>",
-      "VOICEMAIL_HELP": "*📞 Voicemail*\n\nJab call nahi uthaya jata, bot uthata hai, greeting aur beep bajata hai, caller ko record karta hai aur recording tumhari apni chat mein bhejta hai.\n\n• `{p}voicemail on` / `off`\n• `{p}voicemail delay <seconds>` - uthane se pehle kitni der ring ho\n• `{p}voicemail time <seconds>` - sabse lambi recording\n• `{p}voicemail greeting <text>` (ya kisi audio ko reply karo)\n• `{p}voicemail greeting off` - default greeting\n• `{p}voicemail ai on` / `off` - Gemini assistant caller se baat karta hai\n• `{p}voicemail note <instructions>` - assistant ko kaise jawab dena hai\n\n*Status:* {}\n*Delay:* {}s\n*Max recording:* {}s\n*Greeting:* {}\n*AI screening:* {}",
+      "VOICEMAIL_USAGE": ".voicemail on/off\n.voicemail delay <seconds>\n.voicemail time <seconds>\n.voicemail greeting <text>\n.voicemail greeting (reply to an audio)\n.voicemail greeting off\n.voicemail ai on/off\n.voicemail note <text>\n.voicemail exclude/include <number>\n.voicemail exclude list",
+      "VOICEMAIL_HELP": "*📞 Voicemail*\n\nJab call nahi uthaya jata, bot uthata hai, greeting aur beep bajata hai, caller ko record karta hai aur recording tumhari apni chat mein bhejta hai.\n\n• `{p}voicemail on` / `off`\n• `{p}voicemail delay <seconds>` - uthane se pehle kitni der ring ho\n• `{p}voicemail time <seconds>` - sabse lambi recording\n• `{p}voicemail greeting <text>` (ya kisi audio ko reply karo)\n• `{p}voicemail greeting off` - default greeting\n• `{p}voicemail ai on` / `off` - Gemini assistant caller se baat karta hai\n• `{p}voicemail note <instructions>` - assistant ko kaise jawab dena hai\n• `{p}voicemail exclude <number>` - voicemail is insaan ki call kabhi nahi uthayega\n• `{p}voicemail exclude list` - exclude kiye log dikhao\n• `{p}voicemail include <number>` - wapas shamil karo (sabke liye `all`)\n\n*Status:* {}\n*Delay:* {}s\n*Max recording:* {}s\n*Greeting:* {}\n*AI screening:* {}\n*Exclude kiye log:* {}",
       "ENABLED": "✅ On",
       "DISABLED": "❌ Off",
       "VOICEMAIL_ON": "*✅ Voicemail on*\n\nJo calls tum nahi uthaoge, woh bot uthayega.",
@@ -1656,6 +1673,14 @@
       "VOICEMAIL_NOTE_EMPTY": "_Koi instruction set nahi hai. {p}voicemail note <instructions> se add karo_",
       "VOICEMAIL_NOTE_SET": "_Assistant ka note update ho gaya._",
       "VOICEMAIL_NOTE_CLEARED": "_Assistant ka note hata diya._",
+      "VOICEMAIL_EXCLUDED": "_Voicemail {} ki calls nahi uthayega._",
+      "VOICEMAIL_ALREADY_EXCLUDED": "_{} pehle se voicemail se exclude hai._",
+      "VOICEMAIL_INCLUDED": "_Voicemail ab {} ki calls phir se utha sakta hai._",
+      "VOICEMAIL_NOT_EXCLUDED": "_{} voicemail se exclude nahi hai._",
+      "VOICEMAIL_INCLUDED_ALL": "_Ab koi bhi voicemail se exclude nahi hai._",
+      "VOICEMAIL_EXCLUDE_EMPTY": "_Voicemail se koi exclude nahi hai._",
+      "VOICEMAIL_EXCLUDE_LIST": "*Voicemail se exclude*\n\n{}",
+      "VOICEMAIL_EXCLUDE_WHO": "_Country code ke saath number do, kisi ko mention ya reply karo, ya unki chat mein use karo. Example: {p}voicemail exclude 919876543210_",
       "SCREEN_LIVE": "*📞 {} ki call screen ho rahi hai…*",
       "SCREEN_REPORT": "*📞 {} ki screened call* ({}s)",
       "SCREEN_DETAILS": "*Caller:* {}\n*Reason:* {}",
@@ -1666,23 +1691,6 @@
       "VOICEMAIL_GREETING_AUDIO": "tumhara audio",
       "VOICEMAIL_GREETING": "Hi, I can't take your call right now. Please leave a message after the beep.",
       "VOICEMAIL_FROM": "📞 *{} se voicemail* ({}s)"
-    },
-    "guards": {
-      "SPAM_BLOCKED": "_Spam mila, aapko block kar diya gaya hai!_",
-      "SPAM_REPORT": "_*=== Spam block report ===*_\n\n_User:_ @{}\n_Message type: {}_\n_Time: {}_",
-      "SPAM_KICKED": "_Spam mila! @{} ko kick kar diya!_",
-      "SPAM_KICK_FAILED": "_Spam mila! @{} ko remove nahi kar paya._",
-      "SPAM_ADMIN": "_Spam mila! @{} admin hai!_",
-      "BOT_DETECTED": "_Bot mila!_",
-      "COMMAND_DISABLED": "_Jo command aap chala rahe hain, use owner ne disable kiya hai!_"
-    },
-    "antidelete": {
-      "TITLE": "Anti-delete 🛡️",
-      "STATUS": "Status",
-      "CHAT": "Chat: {}",
-      "SENDER": "Bhejne wala: {}",
-      "SENT": "Bheja gaya: {}",
-      "FAILED": "_Anti-delete 🛡️: ek message delete hua, lekin recover nahi ho paya_\n\n{}\n_Wajah: {}_"
     }
   }
 }
